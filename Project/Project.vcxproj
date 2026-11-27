@@ -142,11 +142,18 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Source\Game\Console.cpp" />
     <ClCompile Include="Source\Game\Main.cpp" />
-    <ClCompile Include="Source\Menu\Menu.cpp" />
+    <ClCompile Include="Source\Game\Menu\Menu.cpp" />
+    <ClCompile Include="Source\Utility\ResourceManager.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Menu\Menu.hpp" />
+    <Font Include="Fonts\VT220-mod.ttf" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Game\Console.hpp" />
+    <ClInclude Include="Source\Game\Menu\Menu.hpp" />
+    <ClInclude Include="Source\Utility\ResorceManager.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

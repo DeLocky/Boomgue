@@ -1,4 +1,4 @@
-#include "../Menu/Menu.hpp"
+#include "Menu/Menu.hpp"
 
 #include <exception>
 #include <iostream>
@@ -9,7 +9,7 @@ int main()
 	try
 	{
 		Menu menu;
-		menu.StartMainMenu();
+		menu.StartMenu();
 
 		return EXIT_SUCCESS;
 	}
