@@ -146,6 +146,8 @@
     <ClCompile Include="Source\Game\Main.cpp" />
     <ClCompile Include="Source\Game\Menu\Menu.cpp" />
     <ClCompile Include="Source\Utility\ResourceManager.cpp" />
+    <ClCompile Include="Source\States\State.cpp" />
+    <ClCompile Include="Source\States\StateStack.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Font Include="Fonts\VT220-mod.ttf" />
@@ -154,6 +156,9 @@
     <ClInclude Include="Source\Game\Console.hpp" />
     <ClInclude Include="Source\Game\Menu\Menu.hpp" />
     <ClInclude Include="Source\Utility\ResorceManager.hpp" />
+    <ClInclude Include="Source\Graphics\Color.hpp" />
+    <ClInclude Include="Source\States\State.hpp" />
+    <ClInclude Include="Source\States\StateStack.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
