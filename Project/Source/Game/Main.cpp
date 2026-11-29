@@ -1,15 +1,16 @@
-#include "Menu/Menu.hpp"
+#include "Game/Game.hpp"
 
 #include <exception>
 #include <iostream>
 
-int main()
+int main(int argc, char* argv[])
 {
+	// std::wcout.imbue(std::locale("Korean_Korea.949"));
 
 	try
 	{
-		Menu menu;
-		menu.StartMenu();
+		Game game;
+		game.run();
 
 		return EXIT_SUCCESS;
 	}

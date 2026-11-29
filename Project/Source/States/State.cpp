@@ -1,9 +1,14 @@
 #include "State.hpp"
+#include "../Game/Console.hpp"
 
 StateStack* State::stack = nullptr;
 Console* State::console = nullptr;
 
-void State::update(sf::Time dt)
+void State::drawBefore()
+{
+}
+
+void State::drawAfter()
 {
 }
 
@@ -13,27 +18,34 @@ void State::initialize(StateStack& stack, Console& console)
 	State::console = &console;
 }
 
-bool State::isShiftPressed()
+void State::drawRect(int left, int top, int width, int height)
 {
-	return sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
-}
+	const sf::Color bgColor(0, 0, 0, 200);
 
-bool State::isModifierKey(sf::Keyboard::Key key)
-{
-	switch (key)
+	int right = left + width;
+	int bottom = top + height;
+
+	for (int y = top; y < bottom; ++y)
+		for (int x = left; x < right; ++x)
+		{
+			console->setChar(x, y, L' ');
+			console->setColor(x, y, bgColor, Console::Background);
+		}
+
+	for (int x = left + 1; x < right - 1; ++x)
 	{
-	case sf::Keyboard::Key::LControl:
-	case sf::Keyboard::Key::LShift:
-	case sf::Keyboard::Key::LAlt:
-	case sf::Keyboard::Key::LSystem:
-	case sf::Keyboard::Key::RControl:
-	case sf::Keyboard::Key::RShift:
-	case sf::Keyboard::Key::RAlt:
-	case sf::Keyboard::Key::RSystem:
-	case sf::Keyboard::Key::Menu:
-		return true;
-
-	default:
-		return false;
+		console->setChar(x, top, L'-');
+		console->setChar(x, bottom - 1, L'-');
 	}
+
+	for (int y = top + 1; y < bottom - 1; ++y)
+	{
+		console->setChar(left, y, L'|');
+		console->setChar(right - 1, y, L'|');
+	}
+
+	console->setChar(left, top, L'+');
+	console->setChar(right - 1, top, L'+');
+	console->setChar(left, bottom - 1, L'+');
+	console->setChar(right - 1, bottom - 1, L'+');
 }

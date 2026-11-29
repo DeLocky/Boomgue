@@ -111,12 +111,13 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>C:\Users\arkda\SFML-3.1.0\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\Users\arkda\SFML-2.5.0\include ; $(ProjectDir)Source </AdditionalIncludeDirectories>
+      <SuppressStartupBanner>false</SuppressStartupBanner>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Users\arkda\SFML-3.1.0\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\arkda\SFML-2.5.0\lib</AdditionalLibraryDirectories>
       <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;sfml-audio-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
@@ -142,23 +143,139 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Source\Action\AttackAction.cpp" />
+    <ClCompile Include="Source\Action\ItemAction.cpp" />
+    <ClCompile Include="Source\Action\MonsterAction.cpp" />
+    <ClCompile Include="Source\Action\WalkAction.cpp" />
+    <ClCompile Include="Source\Fov\Fov.cpp" />
+    <ClCompile Include="Source\Fov\LightGridData.cpp" />
+    <ClCompile Include="Source\Fov\Sector.cpp" />
     <ClCompile Include="Source\Game\Console.cpp" />
+    <ClCompile Include="Source\Game\Game.cpp" />
+    <ClCompile Include="Source\Game\GameObject.cpp" />
     <ClCompile Include="Source\Game\Main.cpp" />
-    <ClCompile Include="Source\Game\Menu\Menu.cpp" />
+    <ClCompile Include="Source\Game\MessageLog.cpp" />
+    <ClCompile Include="Source\Game\Player.cpp" />
+    <ClCompile Include="Source\Game\Status.cpp" />
+    <ClCompile Include="Source\Graphics\BloomEffect.cpp" />
+    <ClCompile Include="Source\Graphics\PostEffect.cpp" />
+    <ClCompile Include="Source\Map\Dungeon.cpp" />
+    <ClCompile Include="Source\Map\Map.cpp" />
+    <ClCompile Include="Source\Map\MapGenerator.cpp" />
+    <ClCompile Include="Source\States\Help.cpp" />
+    <ClCompile Include="Source\States\Inventory.cpp" />
+    <ClCompile Include="Source\States\Play.cpp" />
+    <ClCompile Include="Source\States\ThrowOrZap.cpp" />
+    <ClCompile Include="Source\States\Title.cpp" />
+    <ClCompile Include="Source\Utility\Direction.cpp" />
     <ClCompile Include="Source\Utility\ResourceManager.cpp" />
     <ClCompile Include="Source\States\State.cpp" />
     <ClCompile Include="Source\States\StateStack.cpp" />
+    <ClCompile Include="Source\Utility\Rng.cpp" />
+    <ClCompile Include="Source\Utility\Utility.cpp" />
+    <ClCompile Include="Source\Utility\WindowsHelper.cpp" />
+    <ClCompile Include="Source\World\Actor.cpp" />
+    <ClCompile Include="Source\World\ActorPlayer.cpp" />
+    <ClCompile Include="Source\World\Effect.cpp" />
+    <ClCompile Include="Source\World\Entity.cpp" />
+    <ClCompile Include="Source\World\Item.cpp" />
+    <ClCompile Include="Source\World\Items\Armor.cpp" />
+    <ClCompile Include="Source\World\Items\Potion.cpp" />
+    <ClCompile Include="Source\World\Items\Ring.cpp" />
+    <ClCompile Include="Source\World\Items\Scroll.cpp" />
+    <ClCompile Include="Source\World\Items\Stick.cpp" />
+    <ClCompile Include="Source\World\Items\Weapon.cpp" />
+    <ClCompile Include="Source\World\Level.cpp" />
+    <ClCompile Include="Source\World\Trap.cpp" />
+    <ClCompile Include="Source\World\World.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Font Include="Fonts\VT220-mod.ttf" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Action\Action.hpp" />
+    <ClInclude Include="Source\Action\AttackAction.hpp" />
+    <ClInclude Include="Source\Action\ItemAction.hpp" />
+    <ClInclude Include="Source\Action\MonsterAction.hpp" />
+    <ClInclude Include="Source\Action\WalkAction.hpp" />
+    <ClInclude Include="Source\Fov\Fov.hpp" />
+    <ClInclude Include="Source\Fov\LightGridData.hpp" />
+    <ClInclude Include="Source\Fov\Sector.hpp" />
     <ClInclude Include="Source\Game\Console.hpp" />
-    <ClInclude Include="Source\Game\Menu\Menu.hpp" />
+    <ClInclude Include="Source\Game\Game.hpp" />
+    <ClInclude Include="Source\Game\GameObject.hpp" />
+    <ClInclude Include="Source\Game\MessageLog.hpp" />
+    <ClInclude Include="Source\Game\Player.hpp" />
+    <ClInclude Include="Source\Game\Status.hpp" />
+    <ClInclude Include="Source\Graphics\BloomEffect.hpp" />
+    <ClInclude Include="Source\Graphics\PostEffect.hpp" />
+    <ClInclude Include="Source\Map\Dungeon.hpp" />
+    <ClInclude Include="Source\Map\Map.hpp" />
+    <ClInclude Include="Source\Map\MapGenerator.hpp" />
+    <ClInclude Include="Source\Map\Tile.hpp" />
+    <ClInclude Include="Source\States\Help.hpp" />
+    <ClInclude Include="Source\States\Inventory.hpp" />
+    <ClInclude Include="Source\States\Play.hpp" />
+    <ClInclude Include="Source\States\ThrowOrZap.hpp" />
+    <ClInclude Include="Source\States\Title.hpp" />
+    <ClInclude Include="Source\Utility\Direction.hpp" />
     <ClInclude Include="Source\Utility\ResorceManager.hpp" />
     <ClInclude Include="Source\Graphics\Color.hpp" />
     <ClInclude Include="Source\States\State.hpp" />
     <ClInclude Include="Source\States\StateStack.hpp" />
+    <ClInclude Include="Source\Utility\ResourceManager.hpp" />
+    <ClInclude Include="Source\Utility\Rng.hpp" />
+    <ClInclude Include="Source\Utility\Utility.hpp" />
+    <ClInclude Include="Source\Utility\WindowsHelper.hpp" />
+    <ClInclude Include="Source\World\Actor.hpp" />
+    <ClInclude Include="Source\World\ActorPlayer.hpp" />
+    <ClInclude Include="Source\World\Effect.hpp" />
+    <ClInclude Include="Source\World\Entity.hpp" />
+    <ClInclude Include="Source\World\Item.hpp" />
+    <ClInclude Include="Source\World\Items\Armor.hpp" />
+    <ClInclude Include="Source\World\Items\Potion.hpp" />
+    <ClInclude Include="Source\World\Items\Ring.hpp" />
+    <ClInclude Include="Source\World\Items\Scroll.hpp" />
+    <ClInclude Include="Source\World\Items\Stick.hpp" />
+    <ClInclude Include="Source\World\Items\Weapon.hpp" />
+    <ClInclude Include="Source\World\Level.hpp" />
+    <ClInclude Include="Source\World\Trap.hpp" />
+    <ClInclude Include="Source\World\World.hpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shaders\Add.frag" />
+    <None Include="Shaders\Brightness.frag" />
+    <None Include="Shaders\Brightness2.frag" />
+    <None Include="Shaders\DownSample.frag" />
+    <None Include="Shaders\Fullpass.vert" />
+    <None Include="Shaders\GuassianBlur.frag" />
+    <None Include="Source\Utility\Rng.inl" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Images\title.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Media Include="Sound\armor.wav" />
+    <Media Include="Sound\bell.wav" />
+    <Media Include="Sound\confusion.wav" />
+    <Media Include="Sound\eat.wav" />
+    <Media Include="Sound\experience.wav" />
+    <Media Include="Sound\fire.wav" />
+    <Media Include="Sound\found.wav" />
+    <Media Include="Sound\gold.wav" />
+    <Media Include="Sound\ice.wav" />
+    <Media Include="Sound\monsterdie.wav" />
+    <Media Include="Sound\monsterhit.wav" />
+    <Media Include="Sound\monstermiss.wav" />
+    <Media Include="Sound\roguedie.wav" />
+    <Media Include="Sound\roguehit.wav" />
+    <Media Include="Sound\roguemiss.wav" />
+    <Media Include="Sound\stairs.wav" />
+    <Media Include="Sound\teleport.wav" />
+    <Media Include="Sound\tick.wav" />
+    <Media Include="Sound\trap.wav" />
+    <Media Include="Sound\win.wav" />
+    <Media Include="Sound\zap.wav" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

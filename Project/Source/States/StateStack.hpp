@@ -17,10 +17,10 @@ public:
 
 	void handleEvent(const sf::Event& event);
 	void update(sf::Time dt);
-	void draw();
 
-	// Changes are applied later (after handleEvent/update),
-	// so a state can safely pop itself from handleKeyboard
+	void drawBefore();
+	void drawAfter();
+
 	void pushState(State::Ptr state);
 	void popState();
 	void clearStates();

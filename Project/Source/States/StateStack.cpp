@@ -2,11 +2,11 @@
 
 void StateStack::handleEvent(const sf::Event& event)
 {
-	if (const auto* keyPressed = event.getIf<sf::Event::KeyPressed>())
-	{
-		if (!stack.empty())
-			stack.back()->handleKeyboard(keyPressed->code);
-	}
+	// for (auto it = stack.rbegin(); it != stack.rend(); ++it)
+		// (*it)->handleEvent(event);
+
+	if (event.type == sf::Event::KeyPressed && !stack.empty())
+		stack.back()->handleKeyboard(event.key.code);
 
 	applyPendingChanges();
 }
@@ -19,11 +19,16 @@ void StateStack::update(sf::Time dt)
 	applyPendingChanges();
 }
 
-void StateStack::draw()
+void StateStack::drawBefore()
 {
-	// from bottom to top, so windows (Help) are drawn over the game
 	for (auto& state : stack)
-		state->draw();
+		state->drawBefore();
+}
+
+void StateStack::drawAfter()
+{
+	for (auto& state : stack)
+		state->drawAfter();
 }
 
 void StateStack::pushState(State::Ptr state)
@@ -57,8 +62,7 @@ void StateStack::applyPendingChanges()
 			break;
 
 		case Action::Pop:
-			if (!stack.empty())
-				stack.pop_back();
+			stack.pop_back();
 			break;
 
 		case Action::Clear:
