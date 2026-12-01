@@ -45,6 +45,7 @@ enum class SoundID
 	RogueHit,
 	RogueMiss,
 	Stairs,
+	NewDepth,
 	Teleport,
 	Tick, // TODO: NoCommand
 	Trap,

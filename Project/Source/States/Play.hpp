@@ -11,10 +11,14 @@ public:
 	void handleKeyboard(sf::Keyboard::Key key) override;
 	void update(sf::Time dt) override;
 	void drawBefore() override;
+	void drawOverlay(sf::RenderTarget& target) override;
 	bool saveProgress() override;
 
 private:
 	int slot;
 	World world;
+	std::size_t visitedDepthCount;
+	int bannerDepth = 0;
+	sf::Time descentBanner;
 	bool gameOverShown = false;
 };

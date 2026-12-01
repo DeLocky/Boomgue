@@ -1,5 +1,6 @@
 #include "ActorPlayer.hpp"
 #include "World.hpp"
+#include "../Game/Status.hpp"
 #include "../Graphics/Color.hpp"
 #include "../Utility/Utility.hpp"
 #include "../Action/WalkAction.hpp"
@@ -180,6 +181,16 @@ void ActorPlayer::digest()
 	}
 }
 
+int ActorPlayer::naturalHealingTurn() const
+{
+	return stats.level < 8 ? 21 - 2 * stats.level : 3;
+}
+
+bool ActorPlayer::regenerationPending() const
+{
+	return stats.hp > 0 && stats.hp < stats.maxhp && quiet + 1 == naturalHealingTurn();
+}
+
 void ActorPlayer::rest()
 {
 	/* daemons.c */
@@ -190,18 +201,10 @@ void ActorPlayer::rest()
 
 	++quiet;
 
-	if (level < 8)
-	{
-		if (quiet + (level << 1) > 20) // level * 2 ?
-			++stats.hp;
-	}
+	if (quiet >= naturalHealingTurn())
+		stats.hp += level < 8 ? 1 : randomInt(level - 7) + 1;
 
-	else
-	{
-		if (quiet >= 3)
-			stats.hp += randomInt(level - 7) + 1;
-	}
-
+	const int naturalHp = std::min(stats.hp, stats.maxhp);
 	if (isEquipment(Actor::LeftRing, Ring::Regenerate))
 		++stats.hp;
 	if (isEquipment(Actor::RightRing, Ring::Regenerate))
@@ -212,10 +215,19 @@ void ActorPlayer::rest()
 		if (stats.hp > stats.maxhp)
 			stats.hp = stats.maxhp;
 
+		if (stats.hp > oldHp)
+		{
+			auto& status = getStatus();
+			status.setHp(oldHp, stats.maxhp);
+			if (naturalHp > oldHp)
+				status.setHp(naturalHp, stats.maxhp, true);
+			if (stats.hp > naturalHp)
+				status.setHp(stats.hp, stats.maxhp);
+		}
 		quiet = 0;
 	}
-	
-	// TODO: ÇÃ·¹ÀÌ¾î°¡ °ø°ÝÀ» ÇÏ°Å³ª, ´çÇÏ´Â °æ¿ì quiet = 0
+
+	// TODO: ï¿½Ã·ï¿½ï¿½Ì¾î°¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ï°Å³ï¿½, ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ quiet = 0
 }
 
 /* init.c */

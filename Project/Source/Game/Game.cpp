@@ -1,4 +1,5 @@
 #include "Game.hpp"
+#include "Controls.hpp"
 #include "../States/Title.hpp"
 #include "../Utility/WindowsHelper.hpp"
 
@@ -12,8 +13,8 @@ namespace
 	const std::wstring title = L"Boomgue";
 	const sf::Vector2i mapSize(80, 25);
 
-	const sf::Vector2i statusSize(20, Status::TypeCount);
-	const sf::Vector2i logSize(mapSize.x - statusSize.x - 2, 5);
+	const sf::Vector2i statusSize(16, 7);
+	const sf::Vector2i logSize(mapSize.x - statusSize.x - Status::EffectsWidth - 2, statusSize.y);
 
 	const int bottomMargin = 5;
 
@@ -29,15 +30,17 @@ Game::Game()
 	sf::Vector2f tileSize = console->getTileSize();
 
 	status = std::make_unique<Status>(statusSize.x, statusSize.y, resources.getFont(FontID::UI), 20, tileSize);
-	status->setPosition(0.f, size.y * tileSize.y);
+	console->setPosition(0.f, Status::TopInset);
+	const float hudTop = size.y * tileSize.y + Status::TopInset;
+	status->setPosition(0.f, hudTop);
 
 	log = std::make_unique<MessageLog>(logSize.x, logSize.y, resources.getFont(FontID::UI), 20, tileSize);
-	log->setPosition((statusSize.x + 1) * tileSize.x, size.y * tileSize.y);
+	log->setPosition((statusSize.x + 1) * tileSize.x, hudTop);
 
 	size.y += std::max(statusSize.y, logSize.y);
 
 	unsigned int width = static_cast<unsigned int>(size.x * tileSize.x);
-	unsigned int height = static_cast<unsigned int>(size.y * tileSize.y) + bottomMargin;
+	unsigned int height = static_cast<unsigned int>(size.y * tileSize.y) + bottomMargin + Status::TopInset;
 	std::cout << "Window Size: " << width << " x " << height << '\n';
 
 	sceneSize = { width, height };
@@ -104,15 +107,24 @@ void Game::processInput()
 		if (event.type == sf::Event::LostFocus)
 		{
 			escapeDown = false;
-			inventoryKeyDown = false;
+			inventoryHeldKey = sf::Keyboard::Unknown;
 		}
 		else if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
 		{
+			if (event.type == sf::Event::KeyReleased && inventoryHeldKey == event.key.code)
+				inventoryHeldKey = sf::Keyboard::Unknown;
+			else if (event.type == sf::Event::KeyPressed && !stack.isRebinding()
+				&& Controls::canonical(event.key.code) == sf::Keyboard::E)
+			{
+				if (inventoryHeldKey == event.key.code)
+					continue;
+				inventoryHeldKey = event.key.code;
+			}
+
 			bool* held = nullptr;
 			if (event.key.code == sf::Keyboard::Escape)
 				held = &escapeDown;
-			else if (event.key.code == sf::Keyboard::E)
-				held = &inventoryKeyDown;
+
 
 			if (held)
 			{
@@ -129,7 +141,7 @@ void Game::processInput()
 		else if (event.type == sf::Event::Resized)
 			window.setView(fitGameView(sceneSize, { event.size.width, event.size.height }));
 
-		else if (!closeRequested && event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::F11)
+		else if (!closeRequested && !stack.isRebinding() && event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::F11)
 			toggleFullscreen();
 
 		else if (!closeRequested && event.type == sf::Event::KeyPressed)
@@ -137,7 +149,8 @@ void Game::processInput()
 			switch (event.key.code)
 			{
 			case sf::Keyboard::F9:
-				postEffect = !postEffect;
+				if (!stack.isRebinding())
+					postEffect = !postEffect;
 				break;
 			
 			}
@@ -149,6 +162,7 @@ void Game::processInput()
 
 void Game::update(sf::Time dt)
 {
+	status->update(dt);
 	stack.update(dt);
 	if (stack.isEmpty())
 		window.close();
@@ -181,6 +195,9 @@ void Game::render()
 	window.draw(*console);
 	window.draw(*status);
 	window.draw(*log);
+	status->drawDamageEdges(window);
+	status->drawExperience(window);
+	stack.drawOverlay(window);
 
 	window.display();
 }
@@ -212,6 +229,7 @@ void Game::loadResources()
 	resources.loadSound(SoundID::RogueHit, "Sound/roguehit.wav");
 	resources.loadSound(SoundID::RogueMiss, "Sound/roguemiss.wav");
 	resources.loadSound(SoundID::Stairs, "Sound/stairs.wav");
+	resources.loadSound(SoundID::NewDepth, "Sound/new-depth.wav");
 	resources.loadSound(SoundID::Teleport, "Sound/teleport.wav");
 	resources.loadSound(SoundID::Tick, "Sound/tick.wav");
 	resources.loadSound(SoundID::Trap, "Sound/trap.wav");

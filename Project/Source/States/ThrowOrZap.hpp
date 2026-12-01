@@ -3,6 +3,7 @@
 #include "State.hpp"
 #include "../Utility/Direction.hpp"
 
+#include <SFML/Graphics/Rect.hpp>
 #include <functional>
 #include <vector>
 

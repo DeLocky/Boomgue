@@ -20,12 +20,14 @@ public:
 
 	void drawBefore();
 	void drawAfter();
+	void drawOverlay(sf::RenderTarget& target);
 
 	void pushState(State::Ptr state);
 	void popState();
 	void clearStates();
 
 	bool isEmpty() const;
+	bool isRebinding() const;
 	bool canSaveProgress() const;
 	bool saveProgress();
 

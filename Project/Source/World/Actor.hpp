@@ -100,6 +100,7 @@ public:
 
 	// Stats
 	int getExp() const;
+	static int experienceTarget(int level);
 	int getLevel() const;
 	int getHp() const;
 	int getMaxHp() const;

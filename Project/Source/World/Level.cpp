@@ -107,7 +107,7 @@ Level::Level(Rng& rng, int width, int height)
 
 void Level::attach(Actor::Ptr actor)
 {
-	// REMOVE: static ÇÔ¼öÀÎ createMonster ÇÔ¼ö¸¦ ´ë½ÅÇØ¼­ ÀÌ°÷¿¡¼­ ÀÓ½Ã·Î Ã³¸®
+	// REMOVE: static ï¿½Ô¼ï¿½ï¿½ï¿½ createMonster ï¿½Ô¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½Ì°ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ó½Ã·ï¿½ Ã³ï¿½ï¿½
 	if (actor->getType() == Actor::Enemy && getWorld().getPlayerActor().hasRing(Ring::Aggravate))
 		actor->startRun();
 
@@ -242,13 +242,38 @@ sf::Vector2i Level::findRandomDoor(const sf::Vector2i& pos)
 	return doors[rng.getInt(doors.size())];
 }
 
-bool Level::isInRoom(const sf::Vector2i& pos) const
+sf::IntRect Level::roomAt(const sf::Vector2i& pos) const
 {
 	for (const auto& room : rooms)
 		if (room.contains(pos))
-			return true;
+			return room;
+	return {};
+}
 
-	return false;
+bool Level::isInRoom(const sf::Vector2i& pos) const
+{
+	return roomAt(pos).width > 0;
+}
+
+void Level::applyTemporaryVisibility()
+{
+	for (const auto& cell : litCorridor)
+		at(cell).visible = true;
+}
+
+void Level::illuminateRoom(const sf::IntRect& room)
+{
+	litCorridor.clear();
+	for (int y = room.top - 1; y <= room.top + room.height; ++y)
+		for (int x = room.left - 1; x <= room.left + room.width; ++x)
+		{
+			if (!isInBounds(x, y) || (!room.contains(x, y) && at(x, y).type != Tile::Wall))
+				continue;
+			at(x, y).explored = true;
+			litCorridor.emplace_back(x, y);
+		}
+	corridorLightTime = sf::seconds(1.2f);
+	applyTemporaryVisibility();
 }
 
 bool Level::lightRoom(const sf::Vector2i& pos)
@@ -260,6 +285,9 @@ bool Level::lightRoom(const sf::Vector2i& pos)
 				for (int x = room.left; x < room.left + room.width; ++x)
 					at(x, y).transparent = true;
 
+			if (!getWorld().getPlayerActor().hasFlag(Actor::IsBlind))
+				illuminateRoom(room);
+
 			// NOTE: You have to reload fov because Fov class cached the old map
 			getWorld().reloadFov();
 
@@ -267,6 +295,58 @@ bool Level::lightRoom(const sf::Vector2i& pos)
 		}
 
 	return false;
+}
+
+void Level::lightCorridor(sf::Vector2i origin, Direction direction)
+{
+	litCorridor.clear();
+	const auto isPath = [&](sf::Vector2i cell)
+	{
+		return isInBounds(cell) && at(cell).passable && !isInRoom(cell);
+	};
+	const auto remember = [&](sf::Vector2i cell)
+	{
+		at(cell).explored = true;
+		if (std::find(litCorridor.begin(), litCorridor.end(), cell) == litCorridor.end())
+			litCorridor.push_back(cell);
+	};
+	const auto reveal = [&](sf::Vector2i cell)
+	{
+		remember(cell);
+		for (const auto& step : Direction::Cardinal)
+		{
+			const auto wall = cell + step;
+			if (isInBounds(wall) && at(wall).type == Tile::Wall)
+				remember(wall);
+		}
+	};
+	reveal(origin);
+	// A diagonal aim can pick either adjoining passage, never a diagonal through a wall.
+	for (const auto& step : Direction::Cardinal)
+	{
+		if (direction != Direction::None && step.x * direction.x + step.y * direction.y <= 0)
+			continue;
+		auto cell = origin + step;
+		while (isPath(cell))
+		{
+			reveal(cell);
+			if (at(cell).type == Tile::Door)
+				break;
+			const sf::Vector2i side(-step.y, step.x);
+			const bool left = isPath(cell + side);
+			const bool right = isPath(cell - side);
+			if (left || right)
+			{
+				if (left) reveal(cell + side);
+				if (right) reveal(cell - side);
+				if (isPath(cell + step)) reveal(cell + step);
+				break;
+			}
+			cell += step;
+		}
+	}
+	corridorLightTime = sf::seconds(1.2f);
+	applyTemporaryVisibility();
 }
 
 void Level::setUpStairs(const sf::Vector2i& pos)
@@ -329,6 +409,15 @@ void Level::repaint()
 
 void Level::update(sf::Time dt)
 {
+	if (!litCorridor.empty())
+	{
+		corridorLightTime -= dt;
+		if (corridorLightTime <= sf::Time::Zero)
+		{
+			litCorridor.clear();
+			getWorld().computeFov();
+		}
+	}
 	for (auto& item : items)
 		item->update(dt);
 
@@ -378,7 +467,7 @@ void Level::draw(Console& console)
 			{
 				if (actor->getType() != Actor::Hero)
 				{
-					if (actor->getChar() == L'X' && actor->getDisguise() != L'X') // TODO: ¹ö±× ÀÖÀ½
+					if (actor->getChar() == L'X' && actor->getDisguise() != L'X') // TODO: ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 						actor->setDisguise(Item::getRandomChar());
 					else
 						actor->setDisguise(randomInt(L'A', L'Z'));
@@ -439,6 +528,12 @@ void Level::debugDraw(Console & console)
 // TODO: Better name
 void Level::postProcess(Console& console)
 {
+	if (!getWorld().getPlayerActor().hasFlag(Actor::IsBlind))
+	{
+		const float strength = 0.8f * std::clamp(corridorLightTime.asSeconds() / 0.45f, 0.f, 1.f);
+		for (const auto& cell : litCorridor)
+			console.brightenChar(cell.x, cell.y, strength);
+	}
 	for (const auto& item : items)
 	{
 		if (!at(item->getPosition()).visible && item->hasFlag(Item::IsDetected))

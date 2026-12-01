@@ -173,8 +173,12 @@ bool Stick::use(Actor& actor)
 				message(L"the room is lit by a shimmering {0} light.", { Potion::pickColor(actor, L"blue") }, Color::White);
 			}
 
-			else // Corridor
+			else
+			{
+				if (!actor.hasFlag(Actor::IsBlind))
+					level.lightCorridor(actor.getPosition(), dir);
 				message(L"the corridor glows and then fades.", Color::White);
+			}
 
 			return nullptr;
 		};
@@ -205,7 +209,7 @@ bool Stick::use(Actor& actor)
 
 			if (monster)
 			{
-				// UNDONE: Invis/TeleportTo´Â Á¦¿ÜÇØ¾ß ÇÏÁö ¾ÊÀ»±î?
+				// UNDONE: Invis/TeleportToï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ø¾ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½?
 				if (monster->getChar() == L'F')
 					actor.unhold(); // actor.removeFlag(Actor::IsHeld);
 
@@ -242,11 +246,11 @@ bool Stick::use(Actor& actor)
 					break;
 
 				case Stick::Cancel:
-					// TODO: IsCancelled ÇÃ·¡±×¸¦ »èÁ¦ÇÏ°í ¸ó½ºÅÍÀÇ ½ºÅ³ ÇÃ·¡±×¸¦ ¸®¼Â½ÃÅ°´Â ¹æ½ÄÀ¸·Î º¯°æ
+					// TODO: IsCancelled ï¿½Ã·ï¿½ï¿½×¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å³ ï¿½Ã·ï¿½ï¿½×¸ï¿½ ï¿½ï¿½ï¿½Â½ï¿½Å°ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 					monster->addFlag(Actor::IsCancelled);
 					monster->removeFlag(Actor::IsInvisible);
 					monster->removeFlag(Actor::IsConfused); // Fix: CanConfuse(CanHuh) > IsConfused(IsHuh)
-					// TODO: ¿ø·¡ ¸ð½ÀÀ¸·Î µÇµ¹¸² (¹Ì¹Í)
+					// TODO: ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Çµï¿½ï¿½ï¿½ (ï¿½Ì¹ï¿½)
 					// monster->disguise = monster->type;
 					break;
 				}

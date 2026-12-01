@@ -29,6 +29,12 @@ void StateStack::drawBefore()
 		state->drawBefore();
 }
 
+void StateStack::drawOverlay(sf::RenderTarget& target)
+{
+	if (!stack.empty())
+		stack.back()->drawOverlay(target);
+}
+
 void StateStack::drawAfter()
 {
 	for (auto& state : stack)
@@ -53,6 +59,11 @@ void StateStack::clearStates()
 bool StateStack::isEmpty() const
 {
 	return stack.empty();
+}
+
+bool StateStack::isRebinding() const
+{
+	return !stack.empty() && stack.back()->isRebinding();
 }
 
 bool StateStack::canSaveProgress() const

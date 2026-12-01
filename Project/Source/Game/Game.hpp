@@ -38,6 +38,6 @@ private:
 	BloomEffect bloomEffect;
 	bool postEffect = true;
 	bool escapeDown = false;
-	bool inventoryKeyDown = false;
+	sf::Keyboard::Key inventoryHeldKey = sf::Keyboard::Unknown;
 	bool closeRequested = false;
 };

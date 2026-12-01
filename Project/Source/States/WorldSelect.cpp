@@ -197,7 +197,7 @@ void WorldSelect::drawAfter()
 		}
 		else
 			centered(x, cardWidth, 12, occupied[i] ? translate(L"Save unavailable", L"Недоступно") :
-				forBestiary ? translate(L"Empty", L"Пусто") : translate(L"New game", L"Новая игра"), silver);
+				forBestiary ? translate(L"Empty", L"Пусто") : translate(L"Play", L"Играть"), silver);
 
 		const auto worldName = std::wstring(translate(L"World ", L"Мир ")) + std::to_wstring(i + 1);
 		centered(x, cardWidth, 19, focused ? L"< " + worldName + L" >" : worldName, focused ? brass : ivory);

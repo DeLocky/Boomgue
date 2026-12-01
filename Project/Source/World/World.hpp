@@ -25,6 +25,7 @@ public:
 	void draw();
 
 	int getDepth() const;
+	std::size_t getVisitedDepthCount() const { return levels.size(); }
 	Level& getLevel() const;
 	ActorPlayer& getPlayerActor() const;
 

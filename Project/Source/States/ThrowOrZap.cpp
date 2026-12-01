@@ -1,10 +1,13 @@
 #include "ThrowOrZap.hpp"
+#include "../Game/Controls.hpp"
 #include "../Game/Bestiary.hpp"
 #include "../Utility/Language.hpp"
 #include "StateStack.hpp"
 #include "../World/World.hpp"
 #include "../Game/Console.hpp"
 #include "../Utility/Utility.hpp"
+
+#include <algorithm>
 
 namespace
 {
@@ -32,6 +35,7 @@ ThrowOrZap::ThrowOrZap(std::unique_ptr<Item> object, Direction dir)
 
 void ThrowOrZap::handleKeyboard(sf::Keyboard::Key key)
 {
+	key = Controls::canonical(key);
 	if (object || !blast.empty())
 		return;
 
@@ -131,6 +135,12 @@ void ThrowOrZap::startBlast(sf::Vector2i center)
 		message(L"A secret passage opens!", sf::Color(255, 215, 115));
 	}
 
+	const auto room = level.roomAt(center);
+	const auto& player = getWorld().getPlayerActor();
+	if (room.width == 0 && !player.hasFlag(Actor::IsBlind))
+		level.lightCorridor(center);
+	else if (!player.hasFlag(Actor::IsBlind) && (room.contains(player.getPosition()) || level.at(center).visible))
+		level.illuminateRoom(room);
 	smallBlast = object->isSmallBomb();
 	blast.push_back(center);
 	for (int dy = -1; dy <= 1; ++dy)

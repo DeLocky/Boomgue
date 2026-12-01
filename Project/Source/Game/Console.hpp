@@ -40,6 +40,7 @@ public:
 	void setColor(int x, int y, const sf::Color& color, Layer layer = Background);
 	void setColor(int left, int top, int width, int height, const sf::Color& color, Layer layer = Background);
 
+	void brightenChar(int x, int y, float amount);
 	void setColorA(int x, int y, sf::Uint8 alpha); // used for FOV
 
 	const sf::Vector2i& getSize() const;

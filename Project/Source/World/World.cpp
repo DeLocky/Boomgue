@@ -24,6 +24,7 @@ World::World(Console& console, int loadSlot)
 	: console(console)
 	, fov(console)
 {
+	getStatus().clear();
 	wanderTime = spread(70);
 	if (loadSlot > 0)
 	{
@@ -200,7 +201,7 @@ void World::handleKeyboard(sf::Keyboard::Key key)
 
 void World::update(sf::Time dt)
 {
-	// TODO: Á×¾úÀ»¶§ »óÅÂÀÌ»ó ÇØÁ¦
+	// TODO: ï¿½×¾ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì»ï¿½ ï¿½ï¿½ï¿½ï¿½
 
 	if (!playerActor->isDead())
 	{
@@ -322,7 +323,9 @@ void World::descend()
 
 	auto actor = currentLevel->detach(*playerActor);
 
-	if (++currentDepth > levels.size())
+	++currentDepth;
+	const bool firstVisit = static_cast<std::size_t>(currentDepth) > levels.size();
+	if (firstVisit)
 	{
 		const auto mapSize = console.getSize();
 		auto newLevel = std::make_unique<Level>(rng, mapSize.x, mapSize.y);
@@ -343,7 +346,7 @@ void World::descend()
 	if (playerActor->hasFlag(Actor::IsHallucinating))
 		currentLevel->colorize();
 
-	playSound(SoundID::Stairs);
+	playSound(firstVisit ? SoundID::NewDepth : SoundID::Stairs);
 }
 
 void World::aggravate()
@@ -405,7 +408,7 @@ void World::endPlayerTurn()
 		currentLevel->attach(std::move(monster));
 	}
 
-	// TODO: haste »óÅÂÀÏ¶§ ¹ÝÁöÀÇ ¹ßµ¿ Ã³¸®
+	// TODO: haste ï¿½ï¿½ï¿½ï¿½ï¿½Ï¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ßµï¿½ Ã³ï¿½ï¿½
 
 	if (playerActor->isEquipment(Actor::LeftRing, Ring::Search))
 		; // playerActor->search();
@@ -454,12 +457,15 @@ void World::updateStatus()
 {
 	getStatus().setState(playerActor->getHungryState(), sf::Color::White);
 	getStatus().setStats(*playerActor);
+	getStatus().setRegenerationPending(playerActor->regenerationPending());
 	getStatus().setDepth(currentDepth);
 }
 
 void World::computeFov()
 {
 	fov.compute(sf::Vector2f(playerActor->getPosition()), fovRange);
+	if (!playerActor->hasFlag(Actor::IsBlind))
+		currentLevel->applyTemporaryVisibility();
 }
 
 void World::reloadFov()

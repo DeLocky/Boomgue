@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -153,6 +153,7 @@
     <ClCompile Include="Source\Game\Console.cpp" />
     <ClCompile Include="Source\Game\Bestiary.cpp" />
     <ClCompile Include="Source\Game\WorldSave.cpp" />
+    <ClCompile Include="Source\Game\Controls.cpp" />
     <ClCompile Include="Source\Game\Game.cpp" />
     <ClCompile Include="Source\Game\GameObject.cpp" />
     <ClCompile Include="Source\Game\Main.cpp" />
@@ -209,6 +210,7 @@
     <ClInclude Include="Source\Game\Console.hpp" />
     <ClInclude Include="Source\Game\Bestiary.hpp" />
     <ClInclude Include="Source\Game\WorldSave.hpp" />
+    <ClInclude Include="Source\Game\Controls.hpp" />
     <ClInclude Include="Source\Game\Game.hpp" />
     <ClInclude Include="Source\Game\GameObject.hpp" />
     <ClInclude Include="Source\Game\MessageLog.hpp" />
@@ -280,6 +282,7 @@
     <Media Include="Sound\roguehit.wav" />
     <Media Include="Sound\roguemiss.wav" />
     <Media Include="Sound\stairs.wav" />
+    <Media Include="Sound\new-depth.wav" />
     <Media Include="Sound\teleport.wav" />
     <Media Include="Sound\tick.wav" />
     <Media Include="Sound\trap.wav" />

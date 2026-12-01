@@ -32,6 +32,8 @@ public:
 	// daemons
 	void digest();
 	void rest();
+	int naturalHealingTurn() const;
+	bool regenerationPending() const;
 
 	static ActorPlayer::Ptr createActor();
 

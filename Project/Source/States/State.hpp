@@ -10,6 +10,7 @@
 
 class StateStack;
 class Console;
+namespace sf { class RenderTarget; }
 
 class State : public GameObject
 {
@@ -23,7 +24,9 @@ public:
 	virtual void update(sf::Time dt) = 0;
 	virtual void drawBefore();
 	virtual void drawAfter();
+	virtual void drawOverlay(sf::RenderTarget&) {}
 	virtual bool blocksUpdatesBelow() const { return false; }
+	virtual bool isRebinding() const { return false; }
 	virtual bool canSaveProgress() const { return true; }
 	virtual bool saveProgress() { return true; }
 

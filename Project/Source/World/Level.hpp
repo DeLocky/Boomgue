@@ -40,7 +40,11 @@ public:
 	sf::Vector2i findPassableTile();
 	sf::Vector2i findRandomDoor(const sf::Vector2i& pos);
 
+	sf::IntRect roomAt(const sf::Vector2i& pos) const;
 	bool isInRoom(const sf::Vector2i& pos) const;
+	void applyTemporaryVisibility();
+	void illuminateRoom(const sf::IntRect& room);
+	void lightCorridor(sf::Vector2i origin, Direction direction = Direction::None);
 	bool lightRoom(const sf::Vector2i& pos);
 
 	void setUpStairs(const sf::Vector2i& pos);
@@ -76,6 +80,8 @@ private:
 	std::vector<SecretRoom> secretRooms;
 	bool placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction);
 
+	std::vector<sf::Vector2i> litCorridor;
+	sf::Time corridorLightTime;
 	sf::Time elapsedTime;
 	bool hallucinate = false;
 

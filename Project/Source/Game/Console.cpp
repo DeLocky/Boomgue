@@ -136,6 +136,14 @@ void Console::setColor(int left, int top, int width, int height, const sf::Color
 			setColor(x, y, color, layer);
 }
 
+void Console::brightenChar(int x, int y, float amount)
+{
+	if (!isInBounds(x, y))
+		return;
+	const auto alpha = layers[TextLayer][(x + y * size.x) * 4].color.a;
+	setColorA(x, y, static_cast<sf::Uint8>(alpha + (255 - alpha) * amount));
+}
+
 void Console::setColorA(int x, int y, sf::Uint8 alpha)
 {
 	if (!isInBounds(x, y))

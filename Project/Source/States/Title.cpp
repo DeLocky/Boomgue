@@ -1,7 +1,7 @@
 #include "Title.hpp"
+#include "BestiaryScreen.hpp"
 #include "Play.hpp"
 #include "Help.hpp"
-#include "BestiaryScreen.hpp"
 #include "WorldSelect.hpp"
 #include "StateStack.hpp"
 #include "../Game/Console.hpp"
@@ -96,21 +96,21 @@ Title::Menu Title::getMenu() const
 		return { translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
 			{ translate(L"Language: English", L"\u042f\u0437\u044b\u043a: \u0420\u0443\u0441\u0441\u043a\u0438\u0439"),
 			  translate(L"Controls", L"\u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435"),
-			  translate(L"Bestiary", L"\u0411\u0435\u0441\u0442\u0438\u0430\u0440\u0438\u0439"),
-			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 4 };
+			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 3 };
 	case Screen::Pause:
 		return { translate(L"Paused", L"\u041f\u0430\u0443\u0437\u0430"), {
 			translate(L"Resume", L"\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c"),
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
-			translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 3 };
+			translate(L"Bestiary", L"\u0411\u0435\u0441\u0442\u0438\u0430\u0440\u0438\u0439"),
+			translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 4 };
 	case Screen::GameOver:
 		return { translate(L"You died", L"\u0412\u044b \u043f\u043e\u0433\u0438\u0431\u043b\u0438"),
-			{ translate(L"New game", L"\u041d\u043e\u0432\u0430\u044f \u0438\u0433\u0440\u0430"), translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 2 };
+			{ translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"), translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 2 };
 	default:
 		if (recentWorld > 0)
-			return { L"", { translate(L"Continue", L"\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c"), translate(L"New game", L"\u041d\u043e\u0432\u0430\u044f \u0438\u0433\u0440\u0430"),
+			return { L"", { translate(L"Continue", L"\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c"), translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"),
 				translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 4 };
-		return { L"", { translate(L"New game", L"\u041d\u043e\u0432\u0430\u044f \u0438\u0433\u0440\u0430"),
+		return { L"", { translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"),
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 3 };
 	}
 }
@@ -138,7 +138,7 @@ void Title::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Escape:
 		if (screen != Screen::Main)
 		{
-			selected = screen == Screen::Settings ? 3 : (screen == Screen::Pause ? 0 : 1);
+			selected = screen == Screen::Settings ? 2 : (screen == Screen::Pause ? 0 : 1);
 			activateSelection();
 		}
 		break;
@@ -163,12 +163,6 @@ void Title::activateSelection()
 			stack->pushState(std::make_unique<Help>());
 			break;
 		case 2:
-			if (settingsReturn == Screen::Pause)
-				stack->pushState(std::make_unique<BestiaryScreen>(WorldSave::activeSlot()));
-			else
-				stack->pushState(std::make_unique<WorldSelect>(true));
-			break;
-		case 3:
 			screen = settingsReturn;
 			selected = screen == Screen::Main && recentWorld > 0 ? 2 : 1;
 			break;
@@ -182,6 +176,12 @@ void Title::activateSelection()
 		settingsReturn = screen;
 		screen = Screen::Settings;
 		selected = 0;
+		return;
+	}
+
+	if (screen == Screen::Pause && selected == 2)
+	{
+		stack->pushState(std::make_unique<BestiaryScreen>(WorldSave::activeSlot()));
 		return;
 	}
 

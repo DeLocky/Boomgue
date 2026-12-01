@@ -2,6 +2,7 @@
 #include "../Utility/Language.hpp"
 #include "StateStack.hpp"
 #include "../Game/Console.hpp"
+#include "../Game/Controls.hpp"
 #include "../World/World.hpp"
 #include "../Action/ItemAction.hpp"
 #include "../Graphics/Color.hpp"
@@ -72,7 +73,7 @@ Inventory::Inventory(Actor& actor, Mode mode)
 
 void Inventory::handleKeyboard(sf::Keyboard::Key key)
 {
-	if (key == sf::Keyboard::E && mode == Normal)
+	if (Controls::canonical(key) == sf::Keyboard::E && mode == Normal)
 	{
 		stack->popState();
 		return;

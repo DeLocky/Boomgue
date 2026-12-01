@@ -250,6 +250,13 @@ std::string Actor::getDamage() const
 	return stats.damage;
 }
 
+int Actor::experienceTarget(int level)
+{
+	if (level <= 0 || static_cast<std::size_t>(level) > expTable.size())
+		return 0;
+	return expTable[level - 1];
+}
+
 void Actor::gainExp(int exp)
 {
 	stats.exp += exp;
@@ -261,7 +268,7 @@ void Actor::gainExp(int exp)
 	// check_level: Check to see if the guy has gone up a level
 	int i;
 
-	for (i = 0; i < expTable[i] != 0; ++i)
+	for (i = 0; experienceTarget(i + 1) != 0; ++i)
 		if (expTable[i] > stats.exp)
 			break;
 
@@ -504,7 +511,7 @@ void Actor::attack(Actor& target)
 		if (target.purse < 0)
 			target.purse = 0;
 
-		// TODO: ¸ó½ºÅÍ¸¦ Áö¿ìÁö ¾Ê°í ÅÚ·¹Æ÷Æ® ÈÄ µµ¸Á(flee) > Ã³Ä¡ÇÒ °æ¿ì °ñµå È¸¼ö
+		// TODO: ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½ ï¿½Ú·ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(flee) > Ã³Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ È¸ï¿½ï¿½
 		kill(); // remove_mon:
 
 		if (target.purse != lastPurse)
@@ -544,7 +551,7 @@ void Actor::attack(Actor& target)
 			auto steal = target.unpack(*item);
 			message(L"she stole {0}!", { *steal });
 
-			// TODO: ¸ó½ºÅÍ¸¦ Áö¿ìÁö ¾Ê°í ÅÚ·¹Æ÷Æ® ÈÄ µµ¸Á(flee) > Ã³Ä¡ÇÒ °æ¿ì ¾ÆÀÌÅÛ È¸¼ö
+			// TODO: ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½ ï¿½Ú·ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(flee) > Ã³Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½
 			kill(); // remove_mon:
 		}
 	}
@@ -606,7 +613,7 @@ void Actor::attack(Actor& target)
 	}
 }
 
-// TODO: ÇÃ·¹ÀÌ¾î¿Í ¸ó½ºÅÍÀÇ IsHeld¿¡ ´ëÇÑ Ã³¸®°¡ ´Ù¸¥µí
+// TODO: ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ IsHeldï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½ï¿½
 void Actor::startRun()
 {
 	/* chase.c */
@@ -900,7 +907,7 @@ void Actor::rustArmor()
 	// rust_armor: Rust the given armor, if it is a legal kind to rust, and we
 	//             aren't wearing a magic ring.
 
-	// TODO: ·¯½ºÆ® ÇÔÁ¤À» ÅëÇØ ¾Æ¸Ó ¼öÄ¡°¡ Á¦´ë·Î ÀÛµ¿ÇÏ´ÂÁö È®ÀÎÇØº¼ °Í
+	// TODO: ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Æ¸ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ûµï¿½ï¿½Ï´ï¿½ï¿½ï¿½ È®ï¿½ï¿½ï¿½Øºï¿½ ï¿½ï¿½
 
 	Item* armor = equipment[Actor::Armor];
 

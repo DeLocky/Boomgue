@@ -4,6 +4,8 @@
 #include "Title.hpp"
 #include "StateStack.hpp"
 #include "../Game/WorldSave.hpp"
+#include "../Game/Status.hpp"
+#include "../Game/Controls.hpp"
 #include "../Graphics/BloomEffect.hpp"
 #include "../World/ActorPlayer.hpp"
 #include "../Action/ItemAction.hpp"
@@ -14,6 +16,7 @@
 Play::Play(int slot, bool resume)
 	: slot(slot)
 	, world(*console, resume ? slot : 0)
+	, visitedDepthCount(world.getVisitedDepthCount())
 {
 	WorldSave::setActiveSlot(slot);
 	getLog().clear();
@@ -35,6 +38,7 @@ bool Play::saveProgress()
 
 void Play::handleKeyboard(sf::Keyboard::Key key)
 {
+	key = Controls::canonical(key);
 	ActorPlayer& actor = world.getPlayerActor();
 
 	if (actor.isDead())
@@ -128,6 +132,16 @@ void Play::update(sf::Time dt)
 	}
 
 	world.update(dt);
+	descentBanner = std::max(sf::Time::Zero, descentBanner - dt);
+	const auto count = world.getVisitedDepthCount();
+	if (count > visitedDepthCount)
+	{
+		bannerDepth = world.getDepth();
+		descentBanner = sf::seconds(2.2f);
+	}
+	visitedDepthCount = count;
+	if (world.getDepth() != bannerDepth)
+		descentBanner = sf::Time::Zero;
 	if (!gameOverShown && world.getPlayerActor().isDead())
 	{
 		gameOverShown = true;
@@ -135,6 +149,12 @@ void Play::update(sf::Time dt)
 		saveProgress();
 		stack->pushState(std::make_unique<Title>(Title::Screen::GameOver));
 	}
+}
+
+void Play::drawOverlay(sf::RenderTarget& target)
+{
+	if (descentBanner > sf::Time::Zero)
+		getStatus().drawDescent(target, bannerDepth);
 }
 
 void Play::drawBefore()
