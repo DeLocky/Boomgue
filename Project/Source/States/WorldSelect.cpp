@@ -90,7 +90,17 @@ void WorldSelect::handleKeyboard(sf::Keyboard::Key key)
 			option = 0;
 		}
 		else
+		{
+			page = Page::ConfirmPlay;
+			option = 0;
+		}
+	}
+	else if (page == Page::ConfirmPlay)
+	{
+		if (option == 0)
 			failed = !openWorld(slot, false);
+		else
+			page = Page::Slots;
 	}
 	else if (page == Page::Actions)
 	{
@@ -213,7 +223,13 @@ void WorldSelect::drawAfter()
 			console->setColor(x + 1, 23, actionWidth - 2, 1, sf::Color(43, 43, 43));
 		centered(x, actionWidth, 23, text, warning ? danger : focused ? ivory : silver);
 	};
-	if (page == Page::Actions)
+	if (page == Page::ConfirmPlay)
+	{
+		centered(0, size.x, 22, translate(L"Start a new game in this world?", L"Начать новую игру в этом мире?"), brass);
+		action(0, 2, translate(L"Play", L"Играть"));
+		action(1, 2, translate(L"Cancel", L"Отмена"));
+	}
+	else if (page == Page::Actions)
 	{
 		const auto& info = summaries[slot - 1];
 		const bool canResume = info && info->alive();

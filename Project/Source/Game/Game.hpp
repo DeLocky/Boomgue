@@ -7,6 +7,7 @@
 #include "../Graphics/BloomEffect.hpp"
 #include "../Utility/ResourceManager.hpp"
 
+#include <SFML/Audio/Sound.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 
 class Game
@@ -35,6 +36,7 @@ private:
 	std::unique_ptr<MessageLog> log;
 	StateStack stack;
 	ResourceManager resources;
+	sf::Sound brickSound;
 	BloomEffect bloomEffect;
 	bool postEffect = true;
 	bool escapeDown = false;

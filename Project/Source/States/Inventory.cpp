@@ -1,4 +1,4 @@
-#include "Inventory.hpp"
+ï»¿#include "Inventory.hpp"
 #include "../Utility/Language.hpp"
 #include "StateStack.hpp"
 #include "../Game/Console.hpp"
@@ -12,11 +12,164 @@
 #include "../World/Items/Stick.hpp"
 #include "../World/Items/Weapon.hpp"
 
+#include "../World/Items/Potion.hpp"
+#include "../World/Items/Scroll.hpp"
+#include <sstream>
 #include <algorithm>
 #include <cwctype> // iswalpha, towupper
 
 namespace
 {
+	const wchar_t* itemMechanic(const Item& item)
+	{
+		switch (item.getType())
+		{
+		case ItemType::Potion:
+			switch (item.getWhich())
+			{
+			case Potion::Confuse:
+				return translate(L"Movement can take you in a random direction.", L"\u0425\u043e\u0434\u044c\u0431\u0430 \u043c\u043e\u0436\u0435\u0442 \u0443\u0432\u0435\u0441\u0442\u0438 \u0433\u0435\u0440\u043e\u044f \u0432 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u0443\u044e \u0441\u0442\u043e\u0440\u043e\u043d\u0443.");
+			case Potion::Hallucinate:
+				return translate(L"Colours and glyphs change, obscuring monsters' identities.", L"\u0426\u0432\u0435\u0442\u0430 \u0438 \u0441\u0438\u043c\u0432\u043e\u043b\u044b \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f. \u041c\u043e\u043d\u0441\u0442\u0440\u043e\u0432 \u0442\u0440\u0443\u0434\u043d\u0435\u0435 \u0443\u0437\u043d\u0430\u0442\u044c.");
+			case Potion::Poison:
+				return translate(L"Lose 1â€“3 strength unless protected by a sustain strength ring.", L"\u0422\u0435\u0440\u044f\u0435\u0448\u044c 1\u20133 \u0441\u0438\u043b\u044b. \u041a\u043e\u043b\u044c\u0446\u043e \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f \u0441\u0438\u043b\u044b \u0437\u0430\u0449\u0438\u0449\u0430\u0435\u0442 \u043e\u0442 \u044f\u0434\u0430.");
+			case Potion::Strength:
+				return translate(L"Gain strength, which affects accuracy and damage.", L"\u041f\u043e\u0432\u044b\u0448\u0430\u0435\u0442 \u0441\u0438\u043b\u0443 \u0433\u0435\u0440\u043e\u044f. \u0421\u0438\u043b\u0430 \u0432\u043b\u0438\u044f\u0435\u0442 \u043d\u0430 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0435 \u0438 \u0443\u0440\u043e\u043d.");
+			case Potion::SeeInvisible:
+				return translate(L"See enemies hidden by invisibility.", L"\u041f\u043e\u0437\u0432\u043e\u043b\u044f\u0435\u0442 \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u043d\u0435\u0432\u0438\u0434\u0438\u043c\u043e\u0441\u0442\u044c\u044e \u0432\u0440\u0430\u0433\u043e\u0432.");
+			case Potion::Healing:
+				return translate(L"Restore HP. Excess healing can raise maximum HP.", L"\u0412\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043d\u044b\u0435 \u041e\u0417. \u0418\u0437\u0431\u044b\u0442\u043e\u043a \u043b\u0435\u0447\u0435\u043d\u0438\u044f \u043c\u043e\u0436\u0435\u0442 \u0443\u0432\u0435\u043b\u0438\u0447\u0438\u0442\u044c \u0437\u0430\u043f\u0430\u0441 \u041e\u0417.");
+			case Potion::MonsterFind:
+				return translate(L"Spot monsters beyond normal sight.", L"\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0432\u0440\u0430\u0433\u043e\u0432 \u0437\u0430 \u043f\u0440\u0435\u0434\u0435\u043b\u0430\u043c\u0438 \u043e\u0431\u044b\u0447\u043d\u043e\u0433\u043e \u043e\u0431\u0437\u043e\u0440\u0430.");
+			case Potion::MagicFind:
+				return translate(L"Reveal magical items on this floor.", L"\u041e\u0442\u043c\u0435\u0447\u0430\u0435\u0442 \u043c\u0430\u0433\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u044b \u043d\u0430 \u044d\u0442\u0430\u0436\u0435.");
+			case Potion::RaiseLevel:
+				return translate(L"Gain a level and increase maximum HP.", L"\u041f\u043e\u0434\u043d\u0438\u043c\u0430\u0435\u0442 \u0443\u0440\u043e\u0432\u0435\u043d\u044c \u0433\u0435\u0440\u043e\u044f \u0438 \u0443\u0432\u0435\u043b\u0438\u0447\u0438\u0432\u0430\u0435\u0442 \u0437\u0430\u043f\u0430\u0441 \u041e\u0417.");
+			case Potion::ExtraHeal:
+				return translate(L"A stronger heal that can increase maximum HP.", L"\u0423\u0441\u0438\u043b\u0435\u043d\u043d\u043e\u0435 \u043b\u0435\u0447\u0435\u043d\u0438\u0435 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0431\u043e\u043b\u044c\u0448\u0435 \u041e\u0417 \u0438 \u043c\u043e\u0436\u0435\u0442 \u043f\u043e\u0432\u044b\u0441\u0438\u0442\u044c \u0438\u0445 \u043c\u0430\u043a\u0441\u0438\u043c\u0443\u043c.");
+			case Potion::Haste:
+				return translate(L"Gain extra actions. Another dose while hasted causes fainting.", L"\u0414\u0430\u0451\u0442 \u0434\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f. \u041f\u043e\u0432\u0442\u043e\u0440\u043d\u0430\u044f \u0434\u043e\u0437\u0430 \u0432\u043e \u0432\u0440\u0435\u043c\u044f \u0443\u0441\u043a\u043e\u0440\u0435\u043d\u0438\u044f \u0432\u044b\u0437\u044b\u0432\u0430\u0435\u0442 \u043e\u0431\u043c\u043e\u0440\u043e\u043a.");
+			case Potion::Restore:
+				return translate(L"Restore lost strength to its previous maximum.", L"\u0412\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0443\u0442\u0440\u0430\u0447\u0435\u043d\u043d\u0443\u044e \u0441\u0438\u043b\u0443 \u0434\u043e \u043f\u0440\u0435\u0436\u043d\u0435\u0433\u043e \u043c\u0430\u043a\u0441\u0438\u043c\u0443\u043c\u0430.");
+			case Potion::Blind:
+				return translate(L"Sight shrinks to your own tile.", L"\u041e\u0431\u0437\u043e\u0440 \u0441\u0443\u0436\u0430\u0435\u0442\u0441\u044f \u0434\u043e \u043a\u043b\u0435\u0442\u043a\u0438 \u0433\u0435\u0440\u043e\u044f.");
+			case Potion::SecretSight:
+				return translate(L"Marks hidden entrances with ? for 8 seconds. Blast the marked wall to open it.", L"ÐÐ° 8 ÑÐµÐºÑƒÐ½Ð´ Ð¾Ñ‚Ð¼ÐµÑ‡Ð°ÐµÑ‚ Ñ‚Ð°Ð¹Ð½Ñ‹Ðµ Ð²Ñ…Ð¾Ð´Ñ‹ Ð·Ð½Ð°ÐºÐ¾Ð¼ ?. Ð’Ð·Ð¾Ñ€Ð²Ð¸ Ð±Ð¾Ð¼Ð±Ñƒ Ñƒ Ð¾Ñ‚Ð¼ÐµÑ‡ÐµÐ½Ð½Ð¾Ð¹ ÑÑ‚ÐµÐ½Ñ‹.");
+			case Potion::Levitate:
+				return translate(L"Float over floor traps.", L"\u041f\u0430\u0440\u0438\u0448\u044c \u043d\u0430\u0434 \u043f\u043e\u043b\u043e\u043c \u0438 \u043f\u0440\u043e\u0445\u043e\u0434\u0438\u0448\u044c \u043d\u0430\u0434 \u043b\u043e\u0432\u0443\u0448\u043a\u0430\u043c\u0438.");
+			}
+			break;
+		case ItemType::Stick:
+			switch (item.getWhich())
+			{
+			case Stick::Light:
+				return translate(L"Lights a room or traces a corridor to its next bend or junction.", L"\u0412 \u043a\u043e\u043c\u043d\u0430\u0442\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u043e\u043b \u0438 \u0441\u0442\u0435\u043d\u044b. \u0412 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0435 \u0441\u0432\u0435\u0442 \u0438\u0434\u0451\u0442 \u043f\u043e \u043d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044e \u0434\u043e \u043f\u043e\u0432\u043e\u0440\u043e\u0442\u0430 \u0438\u043b\u0438 \u0440\u0430\u0437\u0432\u0438\u043b\u043a\u0438.");
+			case Stick::Invisibility:
+				return translate(L"Hides the target monster. It can still attack. See invisible lets you track it.", L"\u0421\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043c\u043e\u043d\u0441\u0442\u0440\u0430 \u0438\u0437 \u0432\u0438\u0434\u0443. \u041e\u043d \u0432\u0441\u0451 \u0435\u0449\u0451 \u043c\u043e\u0436\u0435\u0442 \u0430\u0442\u0430\u043a\u043e\u0432\u0430\u0442\u044c. \u0423\u0432\u0438\u0434\u0435\u0442\u044c \u0435\u0433\u043e \u043f\u043e\u043c\u043e\u0433\u0430\u0435\u0442 \u0437\u0440\u0435\u043d\u0438\u0435 \u043d\u0435\u0432\u0438\u0434\u0438\u043c\u043e\u0433\u043e.");
+			case Stick::Lightning:
+			case Stick::Fire:
+			case Stick::Cold:
+				return translate(L"A bolt deals 6â€“36 damage if it hits. The target can evade it.", L"\u041b\u0443\u0447 \u043d\u0430\u043d\u043e\u0441\u0438\u0442 6\u201336 \u0443\u0440\u043e\u043d\u0430 \u043f\u0440\u0438 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0438. \u0426\u0435\u043b\u044c \u043c\u043e\u0436\u0435\u0442 \u0438\u0437\u0431\u0435\u0436\u0430\u0442\u044c \u0443\u0434\u0430\u0440\u0430.");
+			case Stick::Polymorph:
+				return translate(L"Transform the target into a monster with different abilities.", L"\u041f\u0440\u0435\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0446\u0435\u043b\u044c \u0432 \u043c\u043e\u043d\u0441\u0442\u0440\u0430 \u0434\u0440\u0443\u0433\u043e\u0433\u043e \u0432\u0438\u0434\u0430 \u0441 \u0435\u0433\u043e \u0441\u043f\u043e\u0441\u043e\u0431\u043d\u043e\u0441\u0442\u044f\u043c\u0438.");
+			case Stick::Missile:
+				return translate(L"Fire a damaging magic missile in the chosen direction.", L"\u0412\u044b\u043f\u0443\u0441\u043a\u0430\u0435\u0442 \u043c\u0430\u0433\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u043d\u0430\u0440\u044f\u0434 \u043f\u043e \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u043c\u0443 \u043d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044e.");
+			case Stick::Haste:
+				return translate(L"Haste the target monster so it acts more often.", L"\u0423\u0441\u043a\u043e\u0440\u044f\u0435\u0442 \u043c\u043e\u043d\u0441\u0442\u0440\u0430: \u043e\u043d \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0447\u0430\u0449\u0435.");
+			case Stick::Slow:
+				return translate(L"Slow the target monster to gain time to retreat.", L"\u0417\u0430\u043c\u0435\u0434\u043b\u044f\u0435\u0442 \u043c\u043e\u043d\u0441\u0442\u0440\u0430, \u0434\u0430\u0432\u0430\u044f \u0432\u0440\u0435\u043c\u044f \u043e\u0442\u043e\u0439\u0442\u0438.");
+			case Stick::Drain:
+				return translate(L"Spend half your current HP to deal damage shared among targets.", L"\u041f\u043e\u043b\u043e\u0432\u0438\u043d\u0430 \u0442\u0435\u043a\u0443\u0449\u0438\u0445 \u041e\u0417 \u0433\u0435\u0440\u043e\u044f \u0440\u0430\u0441\u0445\u043e\u0434\u0443\u0435\u0442\u0441\u044f \u043d\u0430 \u0443\u0440\u043e\u043d \u043f\u043e \u0446\u0435\u043b\u044f\u043c.");
+			case Stick::Nothing:
+				return translate(L"Spends a charge without an effect.", L"\u0417\u0430\u0440\u044f\u0434 \u0442\u0440\u0430\u0442\u0438\u0442\u0441\u044f \u0432\u043f\u0443\u0441\u0442\u0443\u044e.");
+			case Stick::TeleportAway:
+				return translate(L"Move the monster elsewhere on this floor.", L"\u0423\u043d\u043e\u0441\u0438\u0442 \u043c\u043e\u043d\u0441\u0442\u0440\u0430 \u0432 \u0434\u0440\u0443\u0433\u043e\u0435 \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u044d\u0442\u0430\u0436\u0435.");
+			case Stick::TeleportTo:
+				return translate(L"Bring the monster close to you.", L"\u041f\u0435\u0440\u0435\u043d\u043e\u0441\u0438\u0442 \u0446\u0435\u043b\u044c \u043a \u0433\u0435\u0440\u043e\u044e.");
+			case Stick::Cancel:
+				return translate(L"Suppress the target's special attack and clear invisibility and confusion.", L"\u041b\u0438\u0448\u0430\u0435\u0442 \u0446\u0435\u043b\u044c \u043e\u0441\u043e\u0431\u043e\u0439 \u0430\u0442\u0430\u043a\u0438 \u0438 \u0441\u043d\u0438\u043c\u0430\u0435\u0442 \u043d\u0435\u0432\u0438\u0434\u0438\u043c\u043e\u0441\u0442\u044c \u0438 \u0437\u0430\u043c\u0435\u0448\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e.");
+			}
+			break;
+		case ItemType::Scroll:
+			switch (item.getWhich())
+			{
+			case Scroll::Confuse:
+				return translate(L"Your next hit confuses the enemy, making it wander.", L"\u0421\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0435 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0435 \u0441\u0431\u0438\u0432\u0430\u0435\u0442 \u0432\u0440\u0430\u0433\u0430 \u0441 \u0442\u043e\u043b\u043a\u0443: \u043e\u043d \u043c\u043e\u0436\u0435\u0442 \u043f\u043e\u0439\u0442\u0438 \u0432 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u0443\u044e \u0441\u0442\u043e\u0440\u043e\u043d\u0443.");
+			case Scroll::Map:
+				return translate(L"Reveal the layout of this floor.", L"\u041e\u0442\u043c\u0435\u0447\u0430\u0435\u0442 \u043f\u043b\u0430\u043d \u044d\u0442\u0430\u0436\u0430 \u043a\u0430\u043a \u0438\u0441\u0441\u043b\u0435\u0434\u043e\u0432\u0430\u043d\u043d\u044b\u0439.");
+			case Scroll::Hold:
+				return translate(L"Hold nearby monsters in place.", L"\u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0431\u043b\u0438\u0436\u0430\u0439\u0448\u0438\u0445 \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432 \u043d\u0430 \u043c\u0435\u0441\u0442\u0435.");
+			case Scroll::Sleep:
+				return translate(L"Fall asleep and skip turns until you wake.", L"\u0413\u0435\u0440\u043e\u0439 \u0437\u0430\u0441\u044b\u043f\u0430\u0435\u0442 \u0438 \u0432\u044b\u043d\u0443\u0436\u0434\u0435\u043d \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u0445\u043e\u0434\u044b.");
+			case Scroll::EnchantArmor:
+				return translate(L"Improve your worn armour and remove its curse.", L"\u0423\u0441\u0438\u043b\u0438\u0432\u0430\u0435\u0442 \u043d\u0430\u0434\u0435\u0442\u0443\u044e \u0431\u0440\u043e\u043d\u044e \u0438 \u0441\u043d\u0438\u043c\u0430\u0435\u0442 \u0441 \u043d\u0435\u0451 \u043f\u0440\u043e\u043a\u043b\u044f\u0442\u0438\u0435.");
+			case Scroll::IdPotion:
+			case Scroll::IdScroll:
+			case Scroll::IdWeapon:
+			case Scroll::IdArmor:
+			case Scroll::IdRingOrStick:
+				return translate(L"Identify a matching item to reveal its properties.", L"\u041e\u043f\u043e\u0437\u043d\u0430\u0451\u0442 \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0435\u0433\u043e \u0442\u0438\u043f\u0430 \u0438 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0435\u0433\u043e \u0441\u0432\u043e\u0439\u0441\u0442\u0432\u0430.");
+			case Scroll::Scare:
+				return translate(L"On the floor it keeps monsters off its tile.", L"\u041d\u0430 \u043f\u043e\u043b\u0443 \u043e\u0442\u043f\u0443\u0433\u0438\u0432\u0430\u0435\u0442 \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432 \u043e\u0442 \u044d\u0442\u043e\u0439 \u043a\u043b\u0435\u0442\u043a\u0438.");
+			case Scroll::FoodFind:
+				return translate(L"Locate food on this floor.", L"\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u043c\u0435\u0441\u0442\u043e\u043f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0435\u0434\u044b \u043d\u0430 \u044d\u0442\u0430\u0436\u0435.");
+			case Scroll::Teleport:
+				return translate(L"Move to another spot on this floor.", L"\u041f\u0435\u0440\u0435\u043d\u043e\u0441\u0438\u0442 \u0433\u0435\u0440\u043e\u044f \u0432 \u0434\u0440\u0443\u0433\u043e\u0435 \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u044d\u0442\u0430\u0436\u0435.");
+			case Scroll::EnchantWeapon:
+				return translate(L"Improve the wielded weapon and lift its curse.", L"\u0423\u043b\u0443\u0447\u0448\u0430\u0435\u0442 \u043e\u0440\u0443\u0436\u0438\u0435 \u0432 \u0440\u0443\u043a\u0435 \u0438 \u0441\u043d\u0438\u043c\u0430\u0435\u0442 \u0435\u0433\u043e \u043f\u0440\u043e\u043a\u043b\u044f\u0442\u0438\u0435.");
+			case Scroll::Create:
+				return translate(L"Can summon a monster beside you.", L"\u041c\u043e\u0436\u0435\u0442 \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u043c\u043e\u043d\u0441\u0442\u0440\u0430 \u0440\u044f\u0434\u043e\u043c \u0441 \u0433\u0435\u0440\u043e\u0435\u043c.");
+			case Scroll::Remove:
+				return translate(L"Lift curses on equipped gear so it can be removed.", L"\u0421\u043d\u0438\u043c\u0430\u0435\u0442 \u043f\u0440\u043e\u043a\u043b\u044f\u0442\u0438\u0435 \u0441 \u044d\u043a\u0438\u043f\u0438\u0440\u043e\u0432\u043a\u0438, \u043f\u043e\u0437\u0432\u043e\u043b\u044f\u044f \u0435\u0451 \u0441\u043d\u044f\u0442\u044c.");
+			case Scroll::Aggravate:
+				return translate(L"Alert monsters on this floor to your presence.", L"\u041f\u0440\u0438\u0432\u043b\u0435\u043a\u0430\u0435\u0442 \u0432\u043d\u0438\u043c\u0430\u043d\u0438\u0435 \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432 \u044d\u0442\u0430\u0436\u0430 \u043a \u0433\u0435\u0440\u043e\u044e.");
+			case Scroll::Protect:
+				return translate(L"Protect worn armour from rust.", L"\u0417\u0430\u0449\u0438\u0449\u0430\u0435\u0442 \u043d\u0430\u0434\u0435\u0442\u0443\u044e \u0431\u0440\u043e\u043d\u044e \u043e\u0442 \u0440\u0436\u0430\u0432\u0447\u0438\u043d\u044b.");
+			}
+			break;
+		case ItemType::Ring:
+			switch (item.getWhich())
+			{
+			case Ring::Protect:
+				return translate(L"Adjusts your defence while worn.", L"\u041c\u0435\u043d\u044f\u0435\u0442 \u0437\u0430\u0449\u0438\u0442\u0443 \u0433\u0435\u0440\u043e\u044f, \u043f\u043e\u043a\u0430 \u043a\u043e\u043b\u044c\u0446\u043e \u043d\u0430\u0434\u0435\u0442\u043e.");
+			case Ring::AddStrength:
+				return translate(L"Changes strength, affecting your attacks.", L"\u041c\u0435\u043d\u044f\u0435\u0442 \u0441\u0438\u043b\u0443 \u0438 \u0442\u0435\u043c \u0441\u0430\u043c\u044b\u043c \u0432\u043b\u0438\u044f\u0435\u0442 \u043d\u0430 \u0430\u0442\u0430\u043a\u0438.");
+			case Ring::SustainStrength:
+				return translate(L"Prevent poison from reducing strength.", L"\u0417\u0430\u0449\u0438\u0449\u0430\u0435\u0442 \u0441\u0438\u043b\u0443 \u0433\u0435\u0440\u043e\u044f \u043e\u0442 \u044f\u0434\u0430.");
+			case Ring::Search:
+				return translate(L"Automatic searching is currently inactive.", L"\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043f\u043e\u0438\u0441\u043a \u043b\u043e\u0432\u0443\u0448\u0435\u043a \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442.");
+			case Ring::SeeInvisible:
+				return translate(L"See invisible monsters while wearing the ring.", L"\u041f\u043e\u0437\u0432\u043e\u043b\u044f\u0435\u0442 \u0432\u0438\u0434\u0435\u0442\u044c \u043d\u0435\u0432\u0438\u0434\u0438\u043c\u044b\u0445 \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432, \u043f\u043e\u043a\u0430 \u043a\u043e\u043b\u044c\u0446\u043e \u043d\u0430\u0434\u0435\u0442\u043e.");
+			case Ring::Nothing:
+				return translate(L"This ring has no active power.", L"\u0423 \u043a\u043e\u043b\u044c\u0446\u0430 \u043d\u0435\u0442 \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0433\u043e \u0441\u0432\u043e\u0439\u0441\u0442\u0432\u0430.");
+			case Ring::Aggravate:
+				return translate(L"Draws newly appearing monsters toward you.", L"\u041f\u0440\u0438\u0432\u043b\u0435\u043a\u0430\u0435\u0442 \u0432\u043d\u0438\u043c\u0430\u043d\u0438\u0435 \u043f\u043e\u044f\u0432\u043b\u044f\u044e\u0449\u0438\u0445\u0441\u044f \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432.");
+			case Ring::AddHit:
+				return translate(L"Changes the chance of hitting with a weapon.", L"\u041c\u0435\u043d\u044f\u0435\u0442 \u0432\u0435\u0440\u043e\u044f\u0442\u043d\u043e\u0441\u0442\u044c \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u044f \u043e\u0440\u0443\u0436\u0438\u0435\u043c.");
+			case Ring::AddDamage:
+				return translate(L"Changes weapon damage on a successful hit.", L"\u041c\u0435\u043d\u044f\u0435\u0442 \u0443\u0440\u043e\u043d \u043e\u0440\u0443\u0436\u0438\u044f \u043f\u0440\u0438 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0438.");
+			case Ring::Regenerate:
+				return translate(L"Regain extra HP as turns pass.", L"\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u0434\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u041e\u0417 \u0441 \u0445\u043e\u0434\u0430\u043c\u0438.");
+			case Ring::Digest:
+				return translate(L"Affects food use while worn.", L"\u041c\u0435\u043d\u044f\u0435\u0442 \u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c \u0440\u0430\u0441\u0445\u043e\u0434\u0430 \u0435\u0434\u044b \u043f\u0440\u0438 \u043d\u043e\u0448\u0435\u043d\u0438\u0438.");
+			case Ring::Teleport:
+				return translate(L"May randomly teleport you during a turn.", L"\u041c\u043e\u0436\u0435\u0442 \u0441\u043b\u0443\u0447\u0430\u0439\u043d\u043e \u043f\u0435\u0440\u0435\u043d\u0435\u0441\u0442\u0438 \u0433\u0435\u0440\u043e\u044f \u0432 \u0434\u0440\u0443\u0433\u043e\u0435 \u043c\u0435\u0441\u0442\u043e.");
+			case Ring::Stealth:
+				return translate(L"Helps you slip past sleeping monsters.", L"\u041f\u043e\u043c\u043e\u0433\u0430\u0435\u0442 \u043f\u0440\u043e\u0439\u0442\u0438 \u043c\u0438\u043c\u043e \u0441\u043f\u044f\u0449\u0438\u0445 \u043c\u043e\u043d\u0441\u0442\u0440\u043e\u0432.");
+			case Ring::MaintainArmor:
+				return translate(L"Keeps rust from damaging your armour.", L"\u0421\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442 \u0437\u0430\u0449\u0438\u0442\u0443 \u0431\u0440\u043e\u043d\u0438 \u043f\u0440\u0438 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0438 \u0440\u0436\u0430\u0432\u0447\u0438\u043d\u044b.");
+			}
+			break;
+		case ItemType::Bomb: return translate(L"Blast reaches adjacent tiles and open diagonals. Opens secret entrances.", L"\u0412\u0437\u0440\u044b\u0432 \u043f\u043e\u0440\u0430\u0436\u0430\u0435\u0442 \u0441\u043e\u0441\u0435\u0434\u043d\u0438\u0435 \u043a\u043b\u0435\u0442\u043a\u0438 \u0438 \u043e\u0442\u043a\u0440\u044b\u0442\u044b\u0435 \u0434\u0438\u0430\u0433\u043e\u043d\u0430\u043b\u0438. \u0412\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0432\u0445\u043e\u0434\u044b \u0432 \u0441\u0435\u043a\u0440\u0435\u0442\u043a\u0438.");
+		case ItemType::SmallBomb: return translate(L"Hits the centre and adjacent tiles in a cross. Opens secret entrances.", L"\u0412\u0437\u0440\u044b\u0432 \u0431\u044c\u0451\u0442 \u043a\u0440\u0435\u0441\u0442\u043e\u043c. \u0412\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0432\u0445\u043e\u0434\u044b \u0432 \u0441\u0435\u043a\u0440\u0435\u0442\u043a\u0438.");
+		case ItemType::Food: return translate(L"Replenishes food reserves to delay hunger and fainting.", L"\u041f\u043e\u043f\u043e\u043b\u043d\u044f\u0435\u0442 \u0437\u0430\u043f\u0430\u0441 \u0441\u044b\u0442\u043e\u0441\u0442\u0438 \u0438 \u043e\u0442\u0434\u0430\u043b\u044f\u0435\u0442 \u0433\u043e\u043b\u043e\u0434 \u0438 \u043e\u0431\u043c\u043e\u0440\u043e\u043a.");
+		case ItemType::Armor: return translate(L"Higher protection makes enemy attacks less likely to hit.", L"\u0427\u0435\u043c \u0432\u044b\u0448\u0435 \u0437\u0430\u0449\u0438\u0442\u0430, \u0442\u0435\u043c \u0442\u0440\u0443\u0434\u043d\u0435\u0435 \u0432\u0440\u0430\u0433\u0443 \u043f\u043e\u043f\u0430\u0441\u0442\u044c \u043f\u043e \u0433\u0435\u0440\u043e\u044e.");
+		case ItemType::Weapon: return translate(L"Accuracy affects the hit roll. Damage bonus applies on a hit.", L"\u0422\u043e\u0447\u043d\u043e\u0441\u0442\u044c \u0432\u043b\u0438\u044f\u0435\u0442 \u043d\u0430 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0435. \u0411\u043e\u043d\u0443\u0441 \u0443\u0440\u043e\u043d\u0430 \u043f\u0440\u0438\u0431\u0430\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u0443\u0434\u0430\u0447\u043d\u043e\u043c \u0443\u0434\u0430\u0440\u0435.");
+		default: break;
+		}
+		return L"";
+	}
+
 	const std::wstring hotkeys = L"abcdefghijklmnopqrstuvwxyz";
 }
 
@@ -107,6 +260,8 @@ void Inventory::handleKeyboard(sf::Keyboard::Key key)
 
 		case sf::Keyboard::Space:
 		case sf::Keyboard::Return:
+			if (currentCommand == 0 && useEquipment())
+				return;
 			stack->popState();
 
 			if (currentCommand == 1) // Drop
@@ -232,6 +387,8 @@ void Inventory::handleKeyboard(sf::Keyboard::Key key)
 
 			else
 			{
+				if (useEquipment())
+					return;
 				stack->popState();
 
 				if (mode == Drop)
@@ -258,8 +415,10 @@ void Inventory::handleKeyboard(sf::Keyboard::Key key)
 		{
 			if (hotkeys[i] == ch && i < items.size())
 			{
-				stack->popState();
 				selected = i;
+				if (useEquipment())
+					return;
+				stack->popState();
 
 				if (mode == Drop)
 					drop();
@@ -283,7 +442,7 @@ void Inventory::drawAfter()
 {
 	int width = 40; // console->getSize().x / 2;
 	int height = items.size() + 2;
-	int left = 21;
+	int left = currentCommand >= 0 ? 6 : 21;
 	int top = items.size() >= 23 ? 0 : 1;
 
 	if (height <= 2)
@@ -357,7 +516,7 @@ void Inventory::drawAfter()
 			name += L"...";
 		}
 
-		// TODO: ÀåÂøÇÏ°í ÀÖ´Â ÀúÁÖ ¾ÆÀÌÅÛÀº ½Äº°µÇÁö ¾ÊÀº °æ¿ì¿¡µµ ºÓÀº »öÀ¸·Î Ç¥½Ã
+		// TODO: ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Äºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ì¿¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½
 
 		int x = left + 2;
 		int y = top + 1 + i;
@@ -493,6 +652,23 @@ void Inventory::drawItemStats(const Item& item, int left, int top)
 		}
 	}
 
+	if (item.isIdentified())
+	{
+		std::wistringstream words(itemMechanic(item));
+		std::wstring word, line;
+		while (words >> word)
+		{
+			if (!line.empty() && line.size() + 1 + word.size() > static_cast<std::size_t>(width - 3))
+			{
+				lines.push_back(line);
+				line.clear();
+			}
+			if (!line.empty()) line += L' ';
+			line += word;
+		}
+		if (!line.empty()) lines.push_back(line);
+	}
+
 	if (lines.empty())
 		add(translate(L"Count", L"\u041a\u043e\u043b-\u0432\u043e"), std::to_wstring(item.getCount()));
 
@@ -506,6 +682,26 @@ void Inventory::drawItemStats(const Item& item, int left, int top)
 bool Inventory::isClassic() const
 {
 	return mode == Apply || mode == Drop || mode == Throw;
+}
+
+bool Inventory::useEquipment()
+{
+	if (mode != Normal && mode != Apply)
+		return false;
+	const auto type = items[selected]->getType();
+	if (type != ItemType::Armor && type != ItemType::Weapon && type != ItemType::Ring)
+		return false;
+
+	use();
+	currentCommand = -1;
+	items.clear();
+	for (const auto& item : actor.pack)
+		items.push_back(item.get());
+	selected = std::min(selected, static_cast<int>(items.size()) - 1);
+	if (actor.isDead() || actor.hasFlag(Actor::NoCommand))
+		stack->popState();
+	playSound(SoundID::Bell);
+	return true;
 }
 
 void Inventory::use()

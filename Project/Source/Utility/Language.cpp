@@ -1,6 +1,23 @@
 ﻿#include "Language.hpp"
 
 #include <unordered_map>
+#include <fstream>
+#include "../Game/WorldSave.hpp"
+
+void loadLanguage()
+{
+	std::ifstream input(WorldSave::dataPath("language.txt"));
+	std::string code;
+	input >> code;
+	language = code == "ru" ? Language::Russian : Language::English;
+}
+
+void toggleLanguage()
+{
+	language = isRussian() ? Language::English : Language::Russian;
+	std::ofstream output(WorldSave::dataPath("language.txt"));
+	output << (isRussian() ? "ru" : "en") << '\n';
+}
 
 std::wstring localize(std::wstring_view english)
 {
@@ -188,6 +205,7 @@ std::wstring localize(std::wstring_view english)
 		{ L"haste self", L"ускорение" },
 		{ L"restore strength", L"восстановление силы" },
 		{ L"blindness", L"слепота" },
+		{ L"secret sight", L"поиск тайников" },
 		{ L"levitation", L"левитация" },
 		{ L"amber", L"янтарное" },
 		{ L"aquamarine", L"аквамариновое" },

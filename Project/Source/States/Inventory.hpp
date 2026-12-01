@@ -35,6 +35,7 @@ private:
 	bool isClassic() const;
 	void drawItemStats(const Item& item, int left, int top);
 
+	bool useEquipment();
 	void use();
 	void drop();
 	void hurl(); // throw

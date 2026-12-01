@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Effect.hpp"
 #include "Entity.hpp"
@@ -106,7 +106,7 @@ public:
 	int getMaxHp() const;
 	int getStr() const;
 	int getMaxStr() const;
-	int getArmor() const;
+	virtual int getArmor() const;
 	std::string getDamage() const;
 
 	void gainExp(int exp);

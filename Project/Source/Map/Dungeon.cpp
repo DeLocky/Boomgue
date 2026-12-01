@@ -1,8 +1,9 @@
-#include "Dungeon.hpp"
+﻿#include "Dungeon.hpp"
 #include "../World/Level.hpp"
 #include "../Utility/Rng.hpp"
 
 #include <algorithm> // min, max
+#include <array>
 
 namespace
 {
@@ -13,8 +14,10 @@ namespace
 
 }
 
-void Dungeon::onGenerate()
+void Dungeon::generateLayout(const Room& startRoom, const Room& centerRoom)
 {
+	map->rooms.clear();
+	map->secretRooms.clear();
 	fill(Tile::Wall);
 
 	std::vector<sf::Vector2i> points;
@@ -30,12 +33,17 @@ void Dungeon::onGenerate()
 	for (int i = 0; i < 5; ++i)
 		relaxation(points);
 
-	// Leave space west of the starting room for the first-floor secret.
-	const Room startRoom(7, 9, 9, 7);
+	// Keep the fixed starting room on the first floor.
 	if (depth == 1)
 	{
 		map->rooms.push_back(startRoom);
 		carveRoom(startRoom, Tile::Floor);
+	}
+
+	if (depth % 5 == 0)
+	{
+		map->rooms.push_back(centerRoom);
+		carveRoom(centerRoom, Tile::Floor);
 	}
 
 	for (auto it = points.begin(); it != points.end(); )
@@ -67,6 +75,11 @@ void Dungeon::onGenerate()
 	if (depth == 1)
 		points.insert(points.begin(), { 11, 12 });
 
+	if (depth % 5 == 0)
+		points.insert(points.begin(), {centerRoom.left + centerRoom.width / 2, centerRoom.top + centerRoom.height / 2});
+
+	if (points.empty())
+		return;
 	connectPoints(points);
 	removeWalls();
 
@@ -76,7 +89,7 @@ void Dungeon::onGenerate()
 	{
 		const auto& room = *it;
 
-		if (rng->getInt(10) < depth - 1)
+		if (room != centerRoom && rng->getInt(10) < depth - 1)
 		{
 			if (rng->getInt(15) == 0) // maze room
 			{
@@ -108,12 +121,48 @@ void Dungeon::onGenerate()
 			++it;
 	}
 
-	// Place stairs
-	auto upStairs = depth == 1 ? sf::Vector2i(10, 12) : findFloor(map->rooms.front());
+}
+
+bool Dungeon::placeStairPassage(const Room& room)
+{
+	const int x = room.left + room.width / 2;
+	const int top = room.top + room.height;
+	constexpr int length = 3;
+	for (int y = top; y <= top + length; ++y)
+		for (int column = x - 1; column <= x + 1; ++column)
+		{
+			if (!map->isInBounds(column, y))
+				return false;
+			const auto type = map->at(column, y).type;
+			if (type != Tile::Wall && type != Tile::Unused)
+				return false;
+		}
+	carveRoom({x - 1, top, 3, length + 1}, Tile::Wall);
+	carveRoom({x, top, 1, length}, Tile::Floor);
+	map->setDownStairs({x, top + length - 1});
+	return true;
+}
+
+void Dungeon::onGenerate()
+{
+	const Room startRoom(7, 9, 9, 7);
+	const bool secretFloor = depth % 5 == 0;
+	Room centerRoom;
+	do
+	{
+		if (secretFloor)
+			centerRoom = {rng->getInt(1, map->width - 18), rng->getInt(1, map->height - 15), 17, 11};
+		generateLayout(startRoom, centerRoom);
+	} while (map->rooms.empty() || (secretFloor &&
+		(map->rooms.size() < 2 || !placeStairPassage(centerRoom) || !placeSecretRooms())));
+
+	// On secret floors the large room is first, so start in another room.
+	const auto& entryRoom = map->rooms[secretFloor ? 1 : 0];
+	const auto upStairs = depth == 1 ? sf::Vector2i(10, 12) : findFloor(entryRoom);
 	map->setUpStairs(upStairs);
 
-	auto downStairs = findFloor(map->rooms.back());
-	map->setDownStairs(downStairs);
+	if (!secretFloor)
+		map->setDownStairs(findFloor(map->rooms.back()));
 
 	for (const auto& room : map->rooms)
 	{
@@ -158,40 +207,52 @@ void Dungeon::onGenerate()
 	if (depth == 1)
 	{
 		map->at(upStairs).type = Tile::Floor;
-		map->placeSecretRoom({ 6, 12 }, { -1, 0 });
 	}
-	else
-		placeSecretRoom();
+
 }
 
-void Dungeon::placeSecretRoom()
+bool Dungeon::placeSecretRooms()
 {
 	struct Entrance { sf::Vector2i cell, direction; };
-	std::vector<Entrance> entrances;
-	for (const auto& room : map->rooms)
+	auto rooms = map->rooms;
+	rng->shuffle(rooms);
+	for (const auto& room : rooms)
 	{
-		for (int x = room.left + 1; x < room.left + room.width - 1; ++x)
+		int exits = 0;
+		const auto countExit = [&](int x, int y)
 		{
-			entrances.push_back({ { x, room.top - 1 }, { 0, -1 } });
-			entrances.push_back({ { x, room.top + room.height }, { 0, 1 } });
+			if (!map->isInBounds(x, y))
+				return;
+			const auto type = map->at(x, y).type;
+			if (type != Tile::Wall && type != Tile::Unused)
+				++exits;
+		};
+		for (int x = room.left; x < room.left + room.width; ++x)
+		{
+			countExit(x, room.top - 1);
+			countExit(x, room.top + room.height);
 		}
-		for (int y = room.top + 1; y < room.top + room.height - 1; ++y)
+		for (int y = room.top; y < room.top + room.height; ++y)
 		{
-			entrances.push_back({ { room.left - 1, y }, { -1, 0 } });
-			entrances.push_back({ { room.left + room.width, y }, { 1, 0 } });
+			countExit(room.left - 1, y);
+			countExit(room.left + room.width, y);
+		}
+		if (exits != 1)
+			continue;
+		const int y = room.top + room.height / 2;
+		const std::array<Entrance, 2> candidates{{
+			{{room.left - 1, y}, {-1, 0}},
+			{{room.left + room.width, y}, {1, 0}},
+		}};
+		const int first = rng->getInt(static_cast<int>(candidates.size()));
+		for (std::size_t i = 0; i < candidates.size(); ++i)
+		{
+			const auto& entrance = candidates[(first + i) % candidates.size()];
+			if (map->placeSecretRoom(entrance.cell, entrance.direction))
+				return true;
 		}
 	}
-
-	if (entrances.empty())
-		return;
-
-	const auto first = rng->getInt(static_cast<int>(entrances.size()));
-	for (std::size_t offset = 0; offset < entrances.size(); ++offset)
-	{
-		const auto& entrance = entrances[(first + offset) % entrances.size()];
-		if (map->placeSecretRoom(entrance.cell, entrance.direction))
-			return;
-	}
+	return false;
 }
 
 sf::Vector2i Dungeon::findFloor(const Room& room)

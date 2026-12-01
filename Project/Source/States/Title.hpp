@@ -15,7 +15,7 @@ public:
 	static void drawArtwork(Console& console, sf::Uint8 opacity = 255, int verticalOffset = 0);
 
 	void handleKeyboard(sf::Keyboard::Key key) override;
-	void update(sf::Time dt) override;
+	void update(sf::Time) override {}
 	void drawBefore() override;
 	void drawAfter() override;
 	bool blocksUpdatesBelow() const override;
@@ -36,7 +36,4 @@ private:
 	Screen screen;
 	Screen settingsReturn = Screen::Main;
 	int selected = 0;
-	int recentWorld = 0;
-	unsigned saveRevision = 0;
-	bool loadFailed = false;
 };

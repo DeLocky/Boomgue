@@ -1,4 +1,4 @@
-#include "Status.hpp"
+﻿#include "Status.hpp"
 #include "../Utility/Language.hpp"
 #include "../World/Actor.hpp"
 #include "../Graphics/Color.hpp"
@@ -170,10 +170,10 @@ void Status::setExp(int lvl, int exp)
 	setValue(Level, translate(L"Level ", L"\u0423\u0440\u043e\u0432\u0435\u043d\u044c "), std::to_wstring(lvl));
 }
 
-void Status::update(sf::Time dt)
+bool Status::update(sf::Time dt)
 {
 	if (!active)
-		return;
+		return false;
 
 	const float seconds = dt.asSeconds();
 	damagePulse = std::max(0.f, damagePulse - seconds / 0.45f);
@@ -196,7 +196,7 @@ void Status::update(sf::Time dt)
 
 	brickPause = std::max(0., brickPause - seconds);
 	if (brickPause > 0. || displayedExperience == experienceTarget)
-		return;
+		return false;
 	experienceTime = std::min(experienceDuration, experienceTime + seconds);
 	const double t = experienceTime / experienceDuration;
 	// Exponential acceleration for the first 62%, followed by a matching slowdown.
@@ -216,7 +216,9 @@ void Status::update(sf::Time dt)
 		displayedExperience = displayedBricks == chunks ? experienceTarget
 			: experienceStart + (experienceTarget - experienceStart) * displayedBricks / chunks;
 		addedBrick = std::max(0., displayedExperience - previous);
+		return addedBrick > 0.;
 	}
+	return false;
 }
 
 void Status::draw(sf::RenderTarget& target, sf::RenderStates states) const
@@ -328,6 +330,19 @@ void Status::drawExperience(sf::RenderTarget& target) const
 	}
 }
 
+void Status::drawUpgradeHint(sf::RenderTarget& target, int points, const std::wstring& key) const
+{
+	sf::Text hint(translate(L"Upgrade points: ", L"Очки прокачки: ") + std::to_wstring(points)
+		+ translate(L"   [", L"   [") + key + translate(L"] Upgrade tree", L"] Дерево прокачки"),
+		*texts[Level].getFont(), 18);
+	hint.setFillColor(sf::Color(245, 204, 139));
+	hint.setOutlineColor(sf::Color::Black);
+	hint.setOutlineThickness(1.f);
+	const auto bounds = hint.getLocalBounds();
+	hint.setPosition((target.getView().getSize().x - bounds.width) / 2.f - bounds.left, 13.f);
+	target.draw(hint);
+}
+
 void Status::drawDescent(sf::RenderTarget& target, int depth) const
 {
 	const auto scene = target.getView().getSize();
@@ -335,12 +350,15 @@ void Status::drawDescent(sf::RenderTarget& target, int depth) const
 	const float centerY = scene.y * 0.34f;
 
 	const auto& font = *texts[Level].getFont();
-	sf::Text headline(translate(L"THE DARKNESS DEEPENS", L"\u0422\u042c\u041c\u0410 \u0421\u0422\u0410\u041d\u041e\u0412\u0418\u0422\u0421\u042f \u0413\u0423\u0429\u0415"), font, 48);
+	const bool milestone = depth > 0 && depth % 5 == 0;
+	const auto* title = milestone ? translate(L"DARKNESS BREATHES BEHIND YOU", L"ТЬМА ДЫШИТ ЗА СПИНОЙ")
+		: translate(L"THE DARKNESS DEEPENS", L"\u0422\u042c\u041c\u0410 \u0421\u0422\u0410\u041d\u041e\u0412\u0418\u0422\u0421\u042f \u0413\u0423\u0429\u0415");
+	sf::Text headline(title, font, milestone ? 44 : 48);
 	sf::Text floor(translate(L"Floor ", L"\u042d\u0442\u0430\u0436 ") + std::to_wstring(depth), font, 20);
 	headline.setStyle(sf::Text::Bold);
 	headline.setOutlineColor(sf::Color::Black);
 	headline.setOutlineThickness(3.f);
-	headline.setFillColor(sf::Color(245, 204, 139));
+	headline.setFillColor(milestone ? sf::Color(244, 154, 127) : sf::Color(245, 204, 139));
 	floor.setOutlineColor(sf::Color::Black);
 	floor.setOutlineThickness(2.f);
 	const auto drawCentered = [&](sf::Text& line, float y)

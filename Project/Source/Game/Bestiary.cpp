@@ -1,4 +1,4 @@
-﻿#include "Bestiary.hpp"
+#include "Bestiary.hpp"
 #include "WorldSave.hpp"
 #include "../Utility/Language.hpp"
 
@@ -9,7 +9,8 @@
 namespace
 {
 	using Bestiary::Knowledge;
-	using Progress = std::array<Knowledge, 26>;
+	// 0 = unseen, 1 = seen, 2 and above = victories + 1 (including legacy saves).
+	using Progress = std::array<int, 26>;
 
 	std::filesystem::path progressPath(int slot)
 	{
@@ -28,11 +29,11 @@ namespace
 		int rank;
 		while (file >> glyph >> rank)
 		{
-			if (!isMonster(glyph) || rank < 1 || rank > 2)
+			if (!isMonster(glyph) || rank < 1 || rank > Bestiary::victoriesToUnlock + 1)
 				continue;
 			auto& current = loaded[glyph - 'A'];
-			if (rank > static_cast<int>(current))
-				current = static_cast<Knowledge>(rank);
+			if (rank > current)
+				current = rank;
 		}
 	}
 
@@ -49,13 +50,14 @@ namespace
 		return data[slot - 1];
 	}
 
-	void record(wchar_t glyph, Knowledge rank)
+	void record(wchar_t glyph, bool defeated)
 	{
 		if (!isMonster(glyph))
 			return;
 		const int slot = WorldSave::activeSlot();
 		auto& current = progress(slot)[glyph - L'A'];
-		if (current >= rank)
+		const int rank = defeated ? (current < 2 ? 2 : current + 1) : 1;
+		if (current >= rank || rank > Bestiary::victoriesToUnlock + 1)
 			return;
 
 		current = rank;
@@ -66,17 +68,30 @@ namespace
 
 Bestiary::Knowledge Bestiary::get(wchar_t glyph, int slot)
 {
-	return isMonster(glyph) ? progress(slot == 0 ? WorldSave::activeSlot() : slot)[glyph - L'A'] : Knowledge::Hidden;
+	if (!isMonster(glyph))
+		return Knowledge::Hidden;
+	const int rank = progress(slot == 0 ? WorldSave::activeSlot() : slot)[glyph - L'A'];
+	if (rank == 0)
+		return Knowledge::Hidden;
+	return rank > victoriesToUnlock ? Knowledge::Defeated : Knowledge::Seen;
+}
+
+int Bestiary::victories(wchar_t glyph, int slot)
+{
+	if (!isMonster(glyph))
+		return 0;
+	const int rank = progress(slot == 0 ? WorldSave::activeSlot() : slot)[glyph - L'A'];
+	return rank > 1 ? rank - 1 : 0;
 }
 
 void Bestiary::see(wchar_t glyph)
 {
-	record(glyph, Knowledge::Seen);
+	record(glyph, false);
 }
 
 void Bestiary::defeat(wchar_t glyph)
 {
-	record(glyph, Knowledge::Defeated);
+	record(glyph, true);
 }
 
 const wchar_t* Bestiary::behavior(wchar_t glyph)

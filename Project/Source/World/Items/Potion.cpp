@@ -1,4 +1,4 @@
-#include "Potion.hpp"
+﻿#include "Potion.hpp"
 #include "../../Utility/Language.hpp"
 #include "Ring.hpp"
 #include "../../World/World.hpp"
@@ -26,6 +26,7 @@ namespace
 		{ L"restore strength",  13, 130 },
 		{ L"blindness",          5,   5 },
 		{ L"levitation",         6,  75 },
+		{ L"secret sight",        3, 100 },
 	};
 
 	/* init.c */
@@ -252,6 +253,14 @@ bool Potion::use(Actor& actor)
 		
 	case Potion::Blind:
 		quaff(actor, which, true, Actor::IsBlind, SeeDuration);
+		break;
+
+	case Potion::SecretSight:
+		identify();
+		if (getLevel().revealSecretEntrances())
+			message(translate(L"Secret entrances are marked with ?.", L"Тайные входы отмечены знаком ?."));
+		else
+			message(translate(L"No hidden entrances remain here.", L"На этаже не осталось тайных входов."));
 		break;
 
 	case Potion::Levitate:

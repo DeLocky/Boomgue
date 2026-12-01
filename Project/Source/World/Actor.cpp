@@ -1,4 +1,5 @@
-#include "Actor.hpp"
+﻿#include "Actor.hpp"
+#include "ActorPlayer.hpp"
 #include "../Game/Bestiary.hpp"
 #include "../Utility/Language.hpp"
 #include "World.hpp"
@@ -277,6 +278,8 @@ void Actor::gainExp(int exp)
 		int add = rollDice(i - stats.level, 10);
 
 		stats.level = i;
+		if (type == Hero)
+			static_cast<ActorPlayer&>(*this).recordLevel(i);
 		stats.maxhp += add;
 		stats.hp += add;
 

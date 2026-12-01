@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "State.hpp"
 #include "../World/World.hpp"
@@ -20,5 +20,7 @@ private:
 	std::size_t visitedDepthCount;
 	int bannerDepth = 0;
 	sf::Time descentBanner;
+	float upgradeHintPhase = 0.f;
+	int previousUpgradePoints = 0;
 	bool gameOverShown = false;
 };

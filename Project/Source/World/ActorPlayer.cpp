@@ -1,4 +1,4 @@
-#include "ActorPlayer.hpp"
+﻿#include "ActorPlayer.hpp"
 #include "World.hpp"
 #include "../Game/Status.hpp"
 #include "../Graphics/Color.hpp"
@@ -189,6 +189,61 @@ int ActorPlayer::naturalHealingTurn() const
 bool ActorPlayer::regenerationPending() const
 {
 	return stats.hp > 0 && stats.hp < stats.maxhp && quiet + 1 == naturalHealingTurn();
+}
+
+void ActorPlayer::recordLevel(int level)
+{
+	highestLevel = std::max(highestLevel, level);
+}
+
+int ActorPlayer::upgradePoints() const
+{
+	return highestLevel - 1 - upgradeRanks[0] - upgradeRanks[1] - upgradeRanks[2];
+}
+
+int ActorPlayer::upgradeRank(Upgrade upgrade) const
+{
+	return upgradeRanks[static_cast<std::size_t>(upgrade)];
+}
+
+int ActorPlayer::getArmor() const
+{
+	return Actor::getArmor() - upgradeRank(Upgrade::Defense);
+}
+
+bool ActorPlayer::buyUpgrade(Upgrade upgrade)
+{
+	auto& rank = upgradeRanks[static_cast<std::size_t>(upgrade)];
+	if (upgradePoints() <= 0 || rank == 2 || (upgrade == Upgrade::Strength && stats.str >= 31))
+		return false;
+
+	switch (upgrade)
+	{
+	case Upgrade::Health:
+	{
+		const int bonus = rank == 0 ? 4 : 6;
+		stats.maxhp += bonus;
+		break;
+	}
+	case Upgrade::Strength:
+		changeStr(1);
+		break;
+	case Upgrade::Defense:
+		break;
+	}
+	++rank;
+	return true;
+}
+
+void ActorPlayer::resetUpgrades()
+{
+	const int health = upgradeRank(Upgrade::Health);
+	stats.maxhp = std::max(1, stats.maxhp - (health >= 1 ? 4 : 0) - (health >= 2 ? 6 : 0));
+	stats.hp = std::min(stats.hp, stats.maxhp);
+	const int strength = upgradeRank(Upgrade::Strength);
+	stats.maxstr = std::max(3, stats.maxstr - strength);
+	stats.str = std::clamp(stats.str - strength, 3, stats.maxstr);
+	upgradeRanks.fill(0);
 }
 
 void ActorPlayer::rest()

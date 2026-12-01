@@ -1,10 +1,10 @@
-#pragma once
+ï»¿#pragma once
 
 /*
 TODO:
-	Hallucinate: °ü·Ã ÄÚµå ÃÖÀûÈ­/°£¼ÒÈ­
-	Blind: ½Ç¸í »óÅÂÀÎ °æ¿ì ÀÚµ¿ÀÌµ¿ Ã³¸®(ÇÔÁ¤ µî)
-	Levitate: ÀüÅõ °ü·Ã Ã³¸®
+	Hallucinate: ï¿½ï¿½ï¿½ï¿½ ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½È­/ï¿½ï¿½ï¿½ï¿½È­
+	Blind: ï¿½Ç¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½Úµï¿½ï¿½Ìµï¿½ Ã³ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½)
+	Levitate: ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½
 	Throw a potion (Epyx Rogue)
 */
 
@@ -29,6 +29,7 @@ public:
 		Restore,
 		Blind,
 		Levitate,
+		SecretSight,
 		MaxPotions
 	};
 

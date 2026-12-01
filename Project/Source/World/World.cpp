@@ -1,4 +1,4 @@
-#include "World.hpp"
+﻿#include "World.hpp"
 #include "ActorPlayer.hpp"
 #include "../Game/Console.hpp"
 #include "../Game/Status.hpp"
@@ -205,23 +205,7 @@ void World::update(sf::Time dt)
 
 	if (!playerActor->isDead())
 	{
-		if (playerActor->hasFlag(Actor::NoCommand))
-		{
-			const sf::Time secondsPerTick = sf::seconds(0.25f);
-
-			commandTime += dt;
-
-			if (commandTime >= secondsPerTick)
-			{
-				// commandTime -= secondsPerTick;
-				commandTime = sf::Time::Zero;
-				playSound(SoundID::Tick);
-
-				endPlayerTurn();
-			}
-		}
-
-		else if (playerActor->isRunning())
+		if (!playerActor->hasFlag(Actor::NoCommand) && playerActor->isRunning())
 			playerActor->run();
 	}
 

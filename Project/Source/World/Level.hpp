@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Actor.hpp"
 #include "Item.hpp"
@@ -51,6 +51,7 @@ public:
 	void setDownStairs(const sf::Vector2i& pos);
 
 	void removeDeadActors();
+	bool revealSecretEntrances();
 	bool openSecretRoom(sf::Vector2i entrance);
 
 	// Used for hallucination effect
@@ -82,6 +83,7 @@ private:
 
 	std::vector<sf::Vector2i> litCorridor;
 	sf::Time corridorLightTime;
+	sf::Time secretSightTime;
 	sf::Time elapsedTime;
 	bool hallucinate = false;
 

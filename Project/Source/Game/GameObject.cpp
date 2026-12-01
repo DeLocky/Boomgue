@@ -1,4 +1,4 @@
-#include "GameObject.hpp"
+﻿#include "GameObject.hpp"
 #include "../World/World.hpp"
 #include "../States/StateStack.hpp"
 
@@ -54,6 +54,11 @@ Level& GameObject::getLevel() const
 Status& GameObject::getStatus() const
 {
 	return *status;
+}
+
+const sf::Font& GameObject::getUiFont() const
+{
+	return resources->getFont(FontID::UI);
 }
 
 MessageLog& GameObject::getLog() const

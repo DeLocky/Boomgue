@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 // TODO: Rework
 
@@ -25,6 +25,7 @@ protected:
 	World& getWorld() const;
 	Level& getLevel() const;
 	Status& getStatus() const;
+	const sf::Font& getUiFont() const;
 	MessageLog& getLog() const;
 
 	// NOTE: Functions forward to World

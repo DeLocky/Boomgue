@@ -1,7 +1,10 @@
-﻿#pragma once
+#pragma once
 
 enum class Language { English, Russian };
 inline Language language = Language::English;
+
+void loadLanguage();
+void toggleLanguage();
 
 inline bool isRussian()
 {

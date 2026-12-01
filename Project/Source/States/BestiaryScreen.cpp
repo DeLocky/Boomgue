@@ -84,6 +84,12 @@ void BestiaryScreen::drawAfter()
 
 	const auto glyph = selected < count ? static_cast<wchar_t>(order[selected]) : L'\0';
 	const auto rank = Bestiary::get(glyph, slot);
+	if (rank != Bestiary::Knowledge::Hidden)
+	{
+		const auto progressText = translate(L"Progress ", L"\u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 ")
+			+ std::to_wstring(Bestiary::victories(glyph, slot)) + L"/" + std::to_wstring(Bestiary::victoriesToUnlock);
+		console->setString(left + 3, 18, progressText, accent);
+	}
 	if (rank == Bestiary::Knowledge::Defeated)
 	{
 		console->setString(left + 3, 17, translate(L"Behavior", L"\u041f\u043e\u0432\u0435\u0434\u0435\u043d\u0438\u0435"), accent);

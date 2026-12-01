@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Actor.hpp"
 
@@ -29,6 +29,14 @@ public:
 
 	void revive();
 
+	enum class Upgrade { Health, Strength, Defense };
+	void recordLevel(int level);
+	int upgradePoints() const;
+	int upgradeRank(Upgrade upgrade) const;
+	bool buyUpgrade(Upgrade upgrade);
+	void resetUpgrades();
+	int getArmor() const override;
+
 	// daemons
 	void digest();
 	void rest();
@@ -38,6 +46,8 @@ public:
 	static ActorPlayer::Ptr createActor();
 
 private:
+	int highestLevel = 1;
+	std::array<int, 3> upgradeRanks{};
 	bool amulet = false;	// He found the amulet
 	bool running = false;	// True if player is running
 	int quiet = 0;			// Number of quiet turns

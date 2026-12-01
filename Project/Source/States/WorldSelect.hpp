@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "State.hpp"
 #include "../Game/WorldSave.hpp"
@@ -16,7 +16,7 @@ public:
 	static bool openWorld(int slot, bool resume);
 
 private:
-	enum class Page { Slots, Actions, Delete };
+	enum class Page { Slots, Actions, Delete, ConfirmPlay };
 	Page page = Page::Slots;
 	std::array<std::optional<WorldSave::Summary>, WorldSave::slotCount> summaries;
 	std::array<bool, WorldSave::slotCount> occupied{};

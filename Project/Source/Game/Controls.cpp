@@ -28,12 +28,31 @@ namespace
 		{
 			std::ifstream in(WorldSave::dataPath("controls.txt"));
 			Keys loaded{};
-			for (auto& key : loaded)
+			for (std::size_t row = 0; row < loaded.size(); ++row)
 			{
 				int raw;
-				if (!(in >> raw) || raw < 0 || raw >= K::KeyCount || !usable(static_cast<Key>(raw)))
-					return defaults();
-				key = static_cast<Key>(raw);
+				if (!(in >> raw))
+				{
+					if (!in.eof() || row + 1 != loaded.size())
+						return defaults();
+					const auto end = loaded.begin() + row;
+					// Older files have no binding for the tree. Prefer O or the next free key.
+					for (int offset = 0; offset < K::KeyCount; ++offset)
+					{
+						const auto candidate = static_cast<Key>((K::O + offset) % K::KeyCount);
+						if (usable(candidate) && std::find(loaded.begin(), end, candidate) == end)
+						{
+							loaded[row] = candidate;
+							break;
+						}
+					}
+				}
+				else
+				{
+					if (raw < 0 || raw >= K::KeyCount || !usable(static_cast<Key>(raw)))
+						return defaults();
+					loaded[row] = static_cast<Key>(raw);
+				}
 			}
 			auto sorted = loaded;
 			std::sort(sorted.begin(), sorted.end());

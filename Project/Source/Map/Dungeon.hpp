@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "MapGenerator.hpp"
 
@@ -12,7 +12,9 @@ private:
 
 	void addTreasures(const Room& room);
 
-	void placeSecretRoom();
+	void generateLayout(const Room& startRoom, const Room& centerRoom);
+	bool placeStairPassage(const Room& room);
+	bool placeSecretRooms();
 	void placeItems();
 	void placeTraps();
 	int noFood = 0;

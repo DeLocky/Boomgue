@@ -1,5 +1,6 @@
 #include "Game.hpp"
 #include "Controls.hpp"
+#include "../Utility/Language.hpp"
 #include "../States/Title.hpp"
 #include "../Utility/WindowsHelper.hpp"
 
@@ -23,7 +24,11 @@ namespace
 Game::Game()
 	: bloomEffect(resources)
 {
+	loadLanguage();
 	loadResources();
+	brickSound.setBuffer(resources.getSound(SoundID::Tick));
+	brickSound.setVolume(22.f);
+	brickSound.setPitch(1.65f);
 
 	console = std::make_unique<Console>(mapSize.x, mapSize.y, resources.getFont(FontID::Console), 20);
 	sf::Vector2i size = console->getSize();
@@ -162,7 +167,8 @@ void Game::processInput()
 
 void Game::update(sf::Time dt)
 {
-	status->update(dt);
+	if (status->update(dt))
+		brickSound.play();
 	stack.update(dt);
 	if (stack.isEmpty())
 		window.close();

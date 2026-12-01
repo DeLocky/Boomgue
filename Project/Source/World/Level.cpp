@@ -1,4 +1,6 @@
-#include "Level.hpp"
+﻿#include "Level.hpp"
+#include "Items/Weapon.hpp"
+#include "Items/Armor.hpp"
 #include "../Game/Bestiary.hpp"
 #include "../Graphics/BloomEffect.hpp"
 #include "../Graphics/Color.hpp"
@@ -48,8 +50,25 @@ bool Level::placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction)
 				return false;
 		}
 
+	const auto footprint = [](sf::Vector2i pos, sf::Vector2i dir)
+	{
+		const sf::Vector2i side(-dir.y, dir.x);
+		const auto a = pos - side * 3;
+		const auto b = pos + dir * 4 + side * 3;
+		return sf::IntRect(std::min(a.x,b.x), std::min(a.y,b.y),
+			std::abs(a.x-b.x)+1, std::abs(a.y-b.y)+1);
+	};
+	for (const auto& other : secretRooms)
+		if (footprint(entrance,direction).intersects(footprint(other.entrance,other.direction)))
+			return false;
 	secretRooms.push_back({ entrance, direction });
 	return true;
+}
+
+bool Level::revealSecretEntrances()
+{
+	secretSightTime = sf::seconds(8.f);
+	return !secretRooms.empty();
 }
 
 bool Level::openSecretRoom(sf::Vector2i entrance)
@@ -90,9 +109,28 @@ bool Level::openSecretRoom(sf::Vector2i entrance)
 	rooms.emplace_back(std::min(corner.x, opposite.x), std::min(corner.y, opposite.y),
 		std::abs(corner.x - opposite.x) + 1, std::abs(corner.y - opposite.y) + 1);
 
-	auto reward = Item::createGold(25);
-	reward->setPosition(entrance + direction * 2);
-	attach(std::move(reward));
+	const auto place = [&](Item::Ptr item, int offset)
+	{
+		item->setPosition(entrance + direction * 2 + sideways * offset);
+		attach(std::move(item));
+	};
+	const auto bombType = rng.getBool() ? ItemType::SmallBomb : ItemType::Bomb;
+	auto bombs = Item::createItem(bombType, 0);
+	bombs->setCount(rng.getInt(1, 3));
+	place(std::move(bombs), -2);
+	const auto weaponType = rng.getBool() ? Weapon::Sword : Weapon::TwoSword;
+	const int hitBonus = rng.getInt(2, 4);
+	const int damageBonus = rng.getInt(2, 4);
+	place(Weapon::createWeapon(weaponType, hitBonus, damageBonus), -1);
+	place(Item::createGold(rng.getInt(15, 60)), 0);
+	const int armorType = rng.getInt(Armor::ChainMail, Armor::PlateMail);
+	const int enchantment = rng.getInt(1, 3);
+	place(Armor::createArmor(armorType, enchantment), 1);
+	if (rng.getBool())
+	{
+		int noFood = 0;
+		place(Item::createItem(rng, noFood), 2);
+	}
 	secretRooms.erase(found);
 	return true;
 }
@@ -409,6 +447,7 @@ void Level::repaint()
 
 void Level::update(sf::Time dt)
 {
+	secretSightTime = std::max(sf::Time::Zero, secretSightTime - dt);
 	if (!litCorridor.empty())
 	{
 		corridorLightTime -= dt;
@@ -478,7 +517,33 @@ void Level::draw(Console& console)
 		}
 	}
 
-	Map::draw(console);
+	// Apply the palette at render time so saved floors and newly opened secrets match.
+	struct Palette { sf::Color wall; sf::Color floor; };
+	static const Palette palettes[] = {
+		{{0x5D, 0x73, 0x88}, {0x18, 0x21, 0x2B}},
+		{{0x52, 0x7D, 0x6E}, {0x14, 0x25, 0x1F}},
+		{{0x8C, 0x71, 0x52}, {0x2B, 0x21, 0x18}},
+		{{0x72, 0x60, 0x80}, {0x21, 0x19, 0x29}},
+		{{0x92, 0x86, 0x7E}, {0x25, 0x21, 0x24}},
+	};
+	const int depth = getWorld().getDepth();
+	if (depth > 0 && !BloomEffect::hallucination)
+	{
+		const auto& palette = palettes[std::min((depth - 1) / 5, 4)];
+		for (int y = 0; y < height; ++y)
+			for (int x = 0; x < width; ++x)
+			{
+				const auto& tile = at(x, y);
+				auto color = tile.color;
+				if (tile.type == Tile::Wall)
+					color = palette.wall;
+				else if (tile.type == Tile::Floor || tile.type == Tile::Corridor)
+					color = palette.floor;
+				console.setChar(x, y, tile.type, color);
+			}
+	}
+	else
+		Map::draw(console);
 
 	for (const auto& trap : traps)
 	{
@@ -528,6 +593,12 @@ void Level::debugDraw(Console & console)
 // TODO: Better name
 void Level::postProcess(Console& console)
 {
+	if (secretSightTime > sf::Time::Zero)
+		for (const auto& secret : secretRooms)
+		{
+			console.setChar(secret.entrance.x, secret.entrance.y, L'?', Color::Yellow);
+			console.setColorA(secret.entrance.x, secret.entrance.y, 255);
+		}
 	if (!getWorld().getPlayerActor().hasFlag(Actor::IsBlind))
 	{
 		const float strength = 0.8f * std::clamp(corridorLightTime.asSeconds() / 0.45f, 0.f, 1.f);

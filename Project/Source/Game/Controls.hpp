@@ -7,7 +7,7 @@ namespace Controls
 {
 	using Key = sf::Keyboard::Key;
 	struct Binding { Key action; const wchar_t* english; const wchar_t* russian; };
-	inline constexpr std::array<Binding, 18> actions = {{
+	inline constexpr std::array<Binding, 19> actions = {{
 		{sf::Keyboard::Up, L"Move up", L"Движение вверх"},
 		{sf::Keyboard::Down, L"Move down", L"Движение вниз"},
 		{sf::Keyboard::Left, L"Move left", L"Движение влево"},
@@ -26,6 +26,7 @@ namespace Controls
 		{sf::Keyboard::G, L"Pick up item", L"Поднять предмет"},
 		{sf::Keyboard::Z, L"Wait a turn", L"Пропустить ход"},
 		{sf::Keyboard::F1, L"Open controls", L"Открыть управление"},
+		{sf::Keyboard::O, L"Upgrade tree", L"Дерево прокачки"},
 	}};
 	Key assigned(std::size_t row);
 	Key canonical(Key physical);

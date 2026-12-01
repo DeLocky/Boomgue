@@ -1,4 +1,4 @@
-#include "WorldSave.hpp"
+﻿#include "WorldSave.hpp"
 #include "Console.hpp"
 #include "../World/World.hpp"
 #include "../World/ActorPlayer.hpp"
@@ -239,6 +239,10 @@ bool WorldSave::write(int slot, const World& world)
 			writeLevel(out, *savedLevel);
 		if (world.pendingIdentification >= 0)
 			out << "identify " << world.pendingIdentification << '\n';
+		out << "upgrades " << actor.highestLevel;
+		for (int rank : actor.upgradeRanks)
+			out << ' ' << rank;
+		out << '\n';
 		out.close();
 
 #ifdef _WIN32
@@ -281,11 +285,22 @@ void WorldSave::load(int slot, World& world)
 		&& std::any_of(world.currentLevel->actors.begin(), world.currentLevel->actors.end(),
 			[&world](const auto& actor) { return actor.get() == world.playerActor; }));
 
+	auto& hero = *world.playerActor;
+	hero.recordLevel(hero.getLevel());
 	std::string extension;
-	if (in >> extension)
+	while (in >> extension)
 	{
-		require(extension == "identify");
-		world.pendingIdentification = readRange(in, Inventory::IdPotion, Inventory::IdRingOrStick);
+		if (extension == "identify")
+			world.pendingIdentification = readRange(in, Inventory::IdPotion, Inventory::IdRingOrStick);
+		else if (extension == "upgrades")
+		{
+			hero.highestLevel = readRange(in, hero.getLevel(), 21);
+			for (auto& rank : hero.upgradeRanks)
+				rank = readRange(in, 0, 2);
+			require(hero.upgradePoints() >= 0);
+		}
+		else
+			require(false);
 	}
 
 	world.rng.seed = seed;

@@ -80,8 +80,6 @@ Title::Title(Screen screen)
 	if (screen != Screen::Main)
 		return;
 
-	recentWorld = WorldSave::mostRecent();
-	saveRevision = WorldSave::revision();
 	getLog().clear();
 	getStatus().clear();
 	BloomEffect::hallucination = true;
@@ -99,17 +97,14 @@ Title::Menu Title::getMenu() const
 			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 3 };
 	case Screen::Pause:
 		return { translate(L"Paused", L"\u041f\u0430\u0443\u0437\u0430"), {
-			translate(L"Resume", L"\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c"),
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
 			translate(L"Bestiary", L"\u0411\u0435\u0441\u0442\u0438\u0430\u0440\u0438\u0439"),
-			translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 4 };
+			translate(L"Save and exit", L"\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438 \u0432\u044b\u0439\u0442\u0438"),
+			translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 4 };
 	case Screen::GameOver:
 		return { translate(L"You died", L"\u0412\u044b \u043f\u043e\u0433\u0438\u0431\u043b\u0438"),
 			{ translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"), translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 2 };
 	default:
-		if (recentWorld > 0)
-			return { L"", { translate(L"Continue", L"\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c"), translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"),
-				translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 4 };
 		return { L"", { translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"),
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 3 };
 	}
@@ -117,7 +112,6 @@ Title::Menu Title::getMenu() const
 
 void Title::handleKeyboard(sf::Keyboard::Key key)
 {
-	loadFailed = false;
 	const int count = getMenu().count;
 	switch (key)
 	{
@@ -138,7 +132,7 @@ void Title::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Escape:
 		if (screen != Screen::Main)
 		{
-			selected = screen == Screen::Settings ? 2 : (screen == Screen::Pause ? 0 : 1);
+			selected = screen == Screen::Settings ? 2 : (screen == Screen::Pause ? 3 : 1);
 			activateSelection();
 		}
 		break;
@@ -155,7 +149,7 @@ void Title::activateSelection()
 		switch (selected)
 		{
 		case 0:
-			language = isRussian() ? Language::English : Language::Russian;
+			toggleLanguage();
 			if (settingsReturn == Screen::Pause)
 				getWorld().updateStatus();
 			break;
@@ -164,14 +158,13 @@ void Title::activateSelection()
 			break;
 		case 2:
 			screen = settingsReturn;
-			selected = screen == Screen::Main && recentWorld > 0 ? 2 : 1;
+			selected = screen == Screen::Main ? 1 : 0;
 			break;
 		}
 		return;
 	}
 
-	const int mainOffset = recentWorld > 0 ? 1 : 0;
-	if ((screen == Screen::Main && selected == 1 + mainOffset) || (screen == Screen::Pause && selected == 1))
+	if ((screen == Screen::Main && selected == 1) || (screen == Screen::Pause && selected == 0))
 	{
 		settingsReturn = screen;
 		screen = Screen::Settings;
@@ -179,13 +172,13 @@ void Title::activateSelection()
 		return;
 	}
 
-	if (screen == Screen::Pause && selected == 2)
+	if (screen == Screen::Pause && selected == 1)
 	{
 		stack->pushState(std::make_unique<BestiaryScreen>(WorldSave::activeSlot()));
 		return;
 	}
 
-	if (screen == Screen::Pause && selected == 0)
+	if (screen == Screen::Pause && selected == 3)
 	{
 		stack->popState();
 		return;
@@ -193,12 +186,10 @@ void Title::activateSelection()
 
 	if (screen == Screen::Main)
 	{
-		if (selected == 2 + mainOffset)
+		if (selected == 2)
 			stack->clearStates();
-		else if (selected == mainOffset)
+		else if (selected == 0)
 			stack->pushState(std::make_unique<WorldSelect>());
-		else
-			loadFailed = !WorldSelect::openWorld(recentWorld, true);
 		return;
 	}
 
@@ -210,18 +201,6 @@ void Title::activateSelection()
 		if (chooseWorld)
 			stack->pushState(std::make_unique<WorldSelect>());
 	}
-}
-
-void Title::update(sf::Time)
-{
-	if (screen != Screen::Main || saveRevision == WorldSave::revision())
-		return;
-
-	const bool hadRecent = recentWorld > 0;
-	saveRevision = WorldSave::revision();
-	recentWorld = WorldSave::mostRecent();
-	if (hadRecent && recentWorld == 0 && selected > 0)
-		--selected;
 }
 
 bool Title::blocksUpdatesBelow() const
@@ -260,9 +239,7 @@ void Title::drawAfter()
 	{
 		console->setString(left + (panelWidth - static_cast<int>(text.size())) / 2, y, text, color);
 	};
-	if (loadFailed)
-		centered(top, translate(L" Could not load save ", L" \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 "), sf::Color(255, 125, 105));
-	else if (*menu.heading)
+	if (*menu.heading)
 		centered(top, L" " + std::wstring(menu.heading) + L" ",
 		screen == Screen::GameOver ? sf::Color(255, 125, 105) : sf::Color(148, 224, 200));
 

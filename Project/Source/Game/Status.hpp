@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
@@ -32,11 +32,12 @@ public:
 	void clear();
 	void setRegenerationPending(bool pending) { regenerationPending = pending; }
 	void setHp(int hp, int maxHp, bool natural = false);
-	void update(sf::Time dt);
+	bool update(sf::Time dt);
 	static constexpr int TopInset = 10;
 	static constexpr int EffectsWidth = 19;
 	void drawDamageEdges(sf::RenderTarget& target) const;
 	void drawExperience(sf::RenderTarget& target) const;
+	void drawUpgradeHint(sf::RenderTarget& target, int points, const std::wstring& key) const;
 	void drawDescent(sf::RenderTarget& target, int depth) const;
 
 private:
