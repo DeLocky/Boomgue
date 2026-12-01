@@ -28,6 +28,8 @@ private:
 private:
 	sf::RenderWindow window;
 	sf::RenderTexture renderTexture;
+	sf::Vector2u sceneSize;
+	bool fullscreen = false;
 	std::unique_ptr<Console> console;
 	std::unique_ptr<Status> status;
 	std::unique_ptr<MessageLog> log;
@@ -35,4 +37,7 @@ private:
 	ResourceManager resources;
 	BloomEffect bloomEffect;
 	bool postEffect = true;
+	bool escapeDown = false;
+	bool inventoryKeyDown = false;
+	bool closeRequested = false;
 };

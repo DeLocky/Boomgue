@@ -1,4 +1,5 @@
 #include "MessageLog.hpp"
+#include "../Utility/Language.hpp"
 #include "../Game/Console.hpp"
 #include "../World/Actor.hpp"
 #include "../World/Item.hpp"
@@ -19,10 +20,10 @@ namespace
 
 	bool isKorean(wchar_t ch)
 	{
-		return ch >= 0xac00 && ch <= 0xd7a3; // L'°¡' - L'ÆR'
+		return ch >= 0xac00 && ch <= 0xd7a3; // L'ï¿½ï¿½' - L'ï¿½R'
 	}
 
-	// ÇÑ±Û ¹ÞÄ§ °Ë»ç
+	// ï¿½Ñ±ï¿½ ï¿½ï¿½Ä§ ï¿½Ë»ï¿½
 	bool hasFinalConsonant(wchar_t ch)
 	{
 		return (ch - 0xac00) % 28 != 0;
@@ -30,12 +31,12 @@ namespace
 }
 
 Word::Word(const std::wstring& str)
-	: str(str)
+	: str(localize(str))
 {
 }
 
 Word::Word(const std::wstring& str, const sf::Color& color)
-	: str(str)
+	: str(localize(str))
 	, color(color)
 {
 }
@@ -70,7 +71,7 @@ void MessageLog::message(const std::wstring& str, const sf::Color& color)
 	newLine();
 	upper = true;
 
-	*this << color << str;
+	*this << color << localize(str);
 }
 
 void MessageLog::message(const std::wstring& str, const std::vector<Word>& words, const sf::Color& color)
@@ -78,7 +79,7 @@ void MessageLog::message(const std::wstring& str, const std::vector<Word>& words
 	newLine();
 	upper = true;
 
-	std::wistringstream iss(str);
+	std::wistringstream iss(localize(str));
 	std::wstring substr;
 
 	while (std::getline(iss, substr, L'{'))
@@ -92,6 +93,11 @@ void MessageLog::message(const std::wstring& str, const std::vector<Word>& words
 			*this << words[i].color << words[i].str;
 		}
 	}
+}
+
+void MessageLog::clear()
+{
+	messages.clear();
 }
 
 void MessageLog::popBack()
@@ -124,8 +130,8 @@ MessageLog& MessageLog::operator<<(const std::wstring& str)
 		{
 			std::size_t verticalBar = str.find(L'|');
 
-			wchar_t ch; // ÀÌÀü ¹®ÀåÀÇ ¸¶Áö¸· ±ÛÀÚ
-			std::wstring pp; // Àº/´Â, À»/¸¦, ÀÌ/°¡, ...
+			wchar_t ch; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+			std::wstring pp; // ï¿½ï¿½/ï¿½ï¿½, ï¿½ï¿½/ï¿½ï¿½, ï¿½ï¿½/ï¿½ï¿½, ...
 
 			if (leftBracket == 0)
 				ch = static_cast<std::wstring>(messages.back().back().getString()).back();

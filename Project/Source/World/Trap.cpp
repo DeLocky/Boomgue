@@ -1,4 +1,5 @@
 #include "Trap.hpp"
+#include "../Utility/Language.hpp"
 #include "Actor.hpp"
 #include "../Graphics/Color.hpp"
 #include "../Utility/Utility.hpp" // randomInt
@@ -130,16 +131,16 @@ void Trap::beTrapped(Actor& actor)
 		switch (randomInt(11))
 		{
 		case  0: message(L"you are suddenly in a parallel dimension.", Color::White); break;
-		case  1: message(L"the light in here suddenly seems " + Potion::randomColor() + L".", Color::White); break;
+		case  1: message(L"the light in here suddenly seems {0}.", { Potion::randomColor() }, Color::White); break;
 		case  2: message(L"you feel a sting in the side of your neck.", Color::White); break;
 		case  3: message(L"multi-colored lines swirl around you, then fade.", Color::White); break;
-		case  4: message(L"a " + Potion::randomColor() + L" light flashes in your eyes.", Color::White); break;
+		case  4: message(L"a {0} light flashes in your eyes.", { Potion::randomColor() }, Color::White); break;
 		case  5: message(L"a spike shoots past your ear!", Color::White); break;
-		case  6: message(Potion::randomColor() + L" sparks dance across your armor.", Color::White); break;
+		case  6: message(L"{0} sparks dance across your armor.", { Potion::randomColor() }, Color::White); break;
 		case  7: message(L"you suddenly feel very thirsty.", Color::White); break;
 		case  8: message(L"you feel time speed up suddenly.", Color::White); break;
 		case  9: message(L"time now seems to be going slower.", Color::White); break;
-		case 10: message(L"you pack turns " + Potion::randomColor() + L"!", Color::White); break;
+		case 10: message(L"your pack turns {0}!", { Potion::randomColor() }, Color::White); break;
 		}
 		break;
 	}

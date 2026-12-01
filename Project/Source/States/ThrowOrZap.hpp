@@ -4,6 +4,7 @@
 #include "../Utility/Direction.hpp"
 
 #include <functional>
+#include <vector>
 
 class Item;
 
@@ -19,10 +20,19 @@ public:
 	void handleKeyboard(sf::Keyboard::Key key) override;
 	void update(sf::Time dt) override;
 	void drawBefore() override;
+	bool blocksUpdatesBelow() const override { return true; }
+	bool canSaveProgress() const override { return !object && blast.empty(); }
+
+private:
+	void startBlast(sf::Vector2i center);
+	void finishBlast();
 
 private:
 	Callback callback;
 	std::unique_ptr<Item> object = nullptr;
 	Direction dir;
 	sf::Time elapsedTime;
+	std::vector<sf::Vector2i> blast;
+	bool smallBlast = false;
+	bool spark = false;
 };

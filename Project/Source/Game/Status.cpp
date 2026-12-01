@@ -1,4 +1,5 @@
 #include "Status.hpp"
+#include "../Utility/Language.hpp"
 #include "../World/Actor.hpp"
 #include "../Graphics/Color.hpp"
 
@@ -31,7 +32,14 @@ Status::Status(int width, int height, const sf::Font& font, int fontSize, const 
 
 void Status::setState(const std::wstring& str, const sf::Color& color)
 {
-	texts[State].setString(str);
+	if (str == L"Faint")
+		texts[State].setString(translate(L"Faint", L"\u041e\u0431\u043c\u043e\u0440\u043e\u043a"));
+	else if (str == L"Weak")
+		texts[State].setString(translate(L"Weak", L"\u0421\u043b\u0430\u0431\u043e\u0441\u0442\u044c"));
+	else if (str == L"Hungry")
+		texts[State].setString(translate(L"Hungry", L"\u0413\u043e\u043b\u043e\u0434"));
+	else
+		texts[State].setString(str);
 	texts[State].setFillColor(color);
 	centerText(texts[State]);
 }
@@ -45,8 +53,15 @@ void Status::setStats(const Actor& actor)
 
 void Status::setDepth(int depth)
 {
-	texts[Depth].setString(L"Depth " + std::to_wstring(depth));
+	texts[Depth].setString(translate(L"Depth ", L"\u042d\u0442\u0430\u0436 ") + std::to_wstring(depth));
 	centerText(texts[Depth]);
+}
+
+void Status::clear()
+{
+	hpBar.setSize({ 0.f, 0.f });
+	for (auto& text : texts)
+		text.setString(L"");
 }
 
 void Status::setHp(int hp, int maxHp)
@@ -56,13 +71,13 @@ void Status::setHp(int hp, int maxHp)
 
 	if (hp <= 0)
 	{
-		texts[HitPoints].setString(L"Dead");
+		texts[HitPoints].setString(translate(L"Dead", L"\u0413\u0438\u0431\u0435\u043b\u044c"));
 		texts[HitPoints].setFillColor(Color::Blood);
 	}
 
 	else
 	{
-		texts[HitPoints].setString(L"HP " + std::to_wstring(hp) + L"/" + std::to_wstring(maxHp));
+		texts[HitPoints].setString(translate(L"HP ", L"\u041e\u0417 ") + std::to_wstring(hp) + L"/" + std::to_wstring(maxHp));
 		texts[HitPoints].setFillColor(sf::Color::White);
 	}
 
@@ -72,16 +87,16 @@ void Status::setHp(int hp, int maxHp)
 void Status::setStr(int str, int maxStr, int arm)
 {
 	if (str == maxStr)
-		texts[Strength].setString(L"Str " + std::to_wstring(str) + L"  Arm " + std::to_wstring(10 - arm));
+		texts[Strength].setString(translate(L"Str ", L"\u0421\u0438\u043b\u0430 ") + std::to_wstring(str) + translate(L"  Arm ", L"  \u0411\u0440 ") + std::to_wstring(10 - arm));
 	else
-		texts[Strength].setString(L"Str " + std::to_wstring(str) + L"/" + std::to_wstring(maxStr) + L"  Arm " + std::to_wstring(10 - arm));
+		texts[Strength].setString(translate(L"Str ", L"\u0421\u0438\u043b\u0430 ") + std::to_wstring(str) + L"/" + std::to_wstring(maxStr) + translate(L"  Arm ", L"  \u0411\u0440 ") + std::to_wstring(10 - arm));
 
 	centerText(texts[Strength]);
 }
 
 void Status::setExp(int lvl, int exp)
 {
-	texts[Experience].setString(L"Lvl " + std::to_wstring(lvl) + L"  Exp " + std::to_wstring(exp));
+	texts[Experience].setString(translate(L"Lvl ", L"\u0423\u0440 ") + std::to_wstring(lvl) + translate(L"  Exp ", L"  \u041e\u043f ") + std::to_wstring(exp));
 
 	centerText(texts[Experience]);
 }

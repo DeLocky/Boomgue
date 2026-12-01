@@ -13,6 +13,7 @@ class Rng;
 
 class Level : public Map, public GameObject
 {
+	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<Level>;
 
@@ -46,6 +47,7 @@ public:
 	void setDownStairs(const sf::Vector2i& pos);
 
 	void removeDeadActors();
+	bool openSecretRoom(sf::Vector2i entrance);
 
 	// Used for hallucination effect
 	void colorize();
@@ -66,6 +68,13 @@ private:
 	sf::Vector2i downStairs;
 
 	std::vector<sf::IntRect> rooms;
+	struct SecretRoom
+	{
+		sf::Vector2i entrance;
+		sf::Vector2i direction;
+	};
+	std::vector<SecretRoom> secretRooms;
+	bool placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction);
 
 	sf::Time elapsedTime;
 	bool hallucinate = false;

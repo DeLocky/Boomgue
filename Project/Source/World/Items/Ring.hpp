@@ -9,6 +9,7 @@ TODO:
 
 class Ring : public Item
 {
+	friend class WorldSave;
 public:
 	enum Type
 	{
@@ -46,6 +47,8 @@ public:
 	void identify() override;
 
 	static void initStones(Rng& rng);
+	static unsigned long long knowledge();
+	static void restoreKnowledge(unsigned long long mask);
 
 	static Item::Ptr createRing(int which, int power = 0);
 	

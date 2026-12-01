@@ -14,7 +14,11 @@ void StateStack::handleEvent(const sf::Event& event)
 void StateStack::update(sf::Time dt)
 {
 	for (auto it = stack.rbegin(); it != stack.rend(); ++it)
+	{
 		(*it)->update(dt);
+		if ((*it)->blocksUpdatesBelow())
+			break;
+	}
 
 	applyPendingChanges();
 }
@@ -49,6 +53,24 @@ void StateStack::clearStates()
 bool StateStack::isEmpty() const
 {
 	return stack.empty();
+}
+
+bool StateStack::canSaveProgress() const
+{
+	for (const auto& state : stack)
+		if (!state->canSaveProgress())
+			return false;
+	return true;
+}
+
+bool StateStack::saveProgress()
+{
+	if (!canSaveProgress())
+		return false;
+	for (auto& state : stack)
+		if (!state->saveProgress())
+			return false;
+	return true;
 }
 
 void StateStack::applyPendingChanges()

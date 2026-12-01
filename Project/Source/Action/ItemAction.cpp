@@ -128,11 +128,17 @@ bool ThrowAction::perform(Actor& actor)
 	// TODO: i로 인벤토리를 열어 t로 던지는 경우 모든 아이템을 던질 수 있게 되는 문제
 	//       (현재 프로그램에서는 무기만 허용)
 
+	if (!item.dropCheck(actor, false))
+		return false;
+
 	message(L"which direction?", Color::Blue);
 
 	// https://stackoverflow.com/questions/7895879/using-member-variable-in-lambda-capture-list-inside-a-member-function
 	ThrowOrZap::Callback callback = [&actor, &item = item] (Direction dir)
 	{
+		if (!item.dropCheck(actor))
+			return Item::Ptr{};
+
 		auto missile = actor.unpack(item, true);
 		missile->removeFlag(Item::IsFound); // HACK: Auto pick up
 		missile->setPosition(actor.getPosition());

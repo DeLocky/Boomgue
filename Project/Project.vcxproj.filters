@@ -30,6 +30,12 @@
     <ClCompile Include="Source\States\StateStack.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Game\Bestiary.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Game\WorldSave.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Game\Game.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
@@ -81,6 +87,12 @@
     <ClCompile Include="Source\Map\MapGenerator.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="Source\States\BestiaryScreen.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\States\WorldSelect.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
     <ClCompile Include="Source\States\Help.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
@@ -100,6 +112,9 @@
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="Source\Utility\Rng.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Utility\Language.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="Source\Utility\Utility.cpp">
@@ -155,9 +170,6 @@
     <Font Include="Fonts\VT220-mod.ttf" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Utility\ResorceManager.hpp">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Game\Console.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -194,6 +206,12 @@
     <ClInclude Include="Source\Fov\Sector.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Game\Bestiary.hpp">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Game\WorldSave.hpp">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Game\Game.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -227,6 +245,12 @@
     <ClInclude Include="Source\Map\Tile.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
+    <ClInclude Include="Source\States\BestiaryScreen.hpp">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\States\WorldSelect.hpp">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
     <ClInclude Include="Source\States\Help.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -249,6 +273,9 @@
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="Source\Utility\Rng.hpp">
+      <Filter>Файлы заголовков</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Utility\Language.hpp">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
     <ClInclude Include="Source\Utility\Utility.hpp">

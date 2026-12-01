@@ -6,13 +6,15 @@
 
 void PostEffect::applyShader(const sf::Shader& shader, sf::RenderTarget& output)
 {
-	sf::Vector2f outputSize = static_cast<sf::Vector2f>(output.getSize());
+	const auto& view = output.getView();
+	const auto size = view.getSize();
+	const auto origin = view.getCenter() - size / 2.f;
 
 	sf::VertexArray vertices(sf::TrianglesStrip, 4);
-	vertices[0] = sf::Vertex(sf::Vector2f(0.f, 0.f), sf::Vector2f(0.f, 1.f));
-	vertices[1] = sf::Vertex(sf::Vector2f(outputSize.x, 0.f), sf::Vector2f(1.f, 1.f));
-	vertices[2] = sf::Vertex(sf::Vector2f(0.f, outputSize.y), sf::Vector2f(0.f, 0.f));
-	vertices[3] = sf::Vertex(sf::Vector2f(outputSize), sf::Vector2f(1.f, 0.f));
+	vertices[0] = sf::Vertex(origin, sf::Vector2f(0.f, 1.f));
+	vertices[1] = sf::Vertex(origin + sf::Vector2f(size.x, 0.f), sf::Vector2f(1.f, 1.f));
+	vertices[2] = sf::Vertex(origin + sf::Vector2f(0.f, size.y), sf::Vector2f(0.f, 0.f));
+	vertices[3] = sf::Vertex(origin + size, sf::Vector2f(1.f, 0.f));
 
 	sf::RenderStates states;
 	states.shader = &shader;

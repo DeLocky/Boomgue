@@ -1,4 +1,5 @@
 #include "Potion.hpp"
+#include "../../Utility/Language.hpp"
 #include "Ring.hpp"
 #include "../../World/World.hpp"
 #include "../../Graphics/Color.hpp"
@@ -66,6 +67,13 @@ namespace
 
 std::wstring Potion::getAName() const
 {
+	if (isRussian())
+	{
+		const std::wstring amount = count > 1 ? std::to_wstring(count) + L" x " : L"";
+		if (potions[which].know)
+			return amount + L"\u0437\u0435\u043b\u044c\u0435: " + localize(potions[which].name);
+		return amount + L"\u0437\u0435\u043b\u044c\u0435 (" + localize(rainbow[which]) + L")";
+	}
 	std::wostringstream oss;
 
 	if (potions[which].know)
@@ -147,7 +155,7 @@ bool Potion::use(Actor& actor)
 			actor.removeEffect(Actor::IsBlind); // sight:
 		}
 
-		message(L"this potion tastes like " + Item::getFruit() + L" juice.", Color::White);
+		message(isRussian() ? std::wstring(L"\u041d\u0430 \u0432\u043a\u0443\u0441 \u044d\u0442\u043e \u0437\u0435\u043b\u044c\u0435 \u043d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u0435\u0442 \u0441\u043e\u043a \u0441\u043b\u0438\u0437\u0435\u0432\u0438\u043a\u0430.") : L"this potion tastes like " + Item::getFruit() + L" juice.", Color::White);
 		break;
 
 	case Potion::Healing:
@@ -173,7 +181,7 @@ bool Potion::use(Actor& actor)
 		if (found)
 			potions[which].know = true;
 		else
-			message(L"you have a " + actor.chooseStr(L"normal", L"strange") + L" feeling for a moment, then it passes.", Color::White);
+			message(isRussian() ? std::wstring(L"\u041d\u0430 \u043c\u0438\u0433 \u0432\u043e\u0437\u043d\u0438\u043a\u0430\u0435\u0442 \u043d\u0435\u043e\u0431\u044b\u0447\u043d\u043e\u0435 \u043e\u0449\u0443\u0449\u0435\u043d\u0438\u0435, \u0437\u0430\u0442\u0435\u043c \u043e\u043d\u043e \u043f\u0440\u043e\u0445\u043e\u0434\u0438\u0442.") : L"you have a " + actor.chooseStr(L"normal", L"strange") + L" feeling for a moment, then it passes.", Color::White);
 	}
 		break;
 
@@ -199,7 +207,7 @@ bool Potion::use(Actor& actor)
 		}
 
 		else
-			message(L"you have a " + actor.chooseStr(L"normal", L"strange") + L" feeling for a moment, then it passes.", Color::White);
+			message(isRussian() ? std::wstring(L"\u041d\u0430 \u043c\u0438\u0433 \u0432\u043e\u0437\u043d\u0438\u043a\u0430\u0435\u0442 \u043d\u0435\u043e\u0431\u044b\u0447\u043d\u043e\u0435 \u043e\u0449\u0443\u0449\u0435\u043d\u0438\u0435, \u0437\u0430\u0442\u0435\u043c \u043e\u043d\u043e \u043f\u0440\u043e\u0445\u043e\u0434\u0438\u0442.") : L"you have a " + actor.chooseStr(L"normal", L"strange") + L" feeling for a moment, then it passes.", Color::White);
 	}
 		break;
 
@@ -270,11 +278,29 @@ bool Potion::isIdentified() const
 	return potions[which].know;
 }
 
+unsigned long long Potion::knowledge()
+{
+	unsigned long long mask = 0;
+	for (std::size_t i = 0; i < potions.size(); ++i)
+		if (potions[i].know)
+			mask |= 1ULL << i;
+	return mask;
+}
+
+void Potion::restoreKnowledge(unsigned long long mask)
+{
+	for (std::size_t i = 0; i < potions.size(); ++i)
+		potions[i].know = ((mask >> i) & 1ULL) != 0;
+}
+
 void Potion::initColors(Rng& rng)
 {
+	restoreKnowledge(0);
 	/* init.c */
 	// init_colors: Initialize the potion color scheme for this time
 
+	static const auto originalrainbow = rainbow;
+	rainbow = originalrainbow;
 	rng.shuffle(rainbow);
 }
 

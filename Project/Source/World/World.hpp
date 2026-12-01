@@ -16,8 +16,9 @@ class ActorPlayer;
 
 class World : public GameObject
 {
+	friend class WorldSave;
 public:
-	explicit World(Console& console);
+	explicit World(Console& console, int loadSlot = 0);
 
 	void handleKeyboard(sf::Keyboard::Key key);
 	void update(sf::Time dt);
@@ -38,6 +39,8 @@ public:
 	void endPlayerTurn();
 	void updateEnemies();
 	void updateStatus();
+	void setPendingIdentification(int mode) { pendingIdentification = mode; }
+	int getPendingIdentification() const { return pendingIdentification; }
 
 	// Fov
 	void computeFov();
@@ -66,4 +69,7 @@ private:
 
 	//
 	bool debugDraw = false;
+	int wanderTime = 0;
+	int pendingIdentification = -1;
+	sf::Time commandTime;
 };

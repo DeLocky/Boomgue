@@ -9,7 +9,7 @@
 
 namespace
 {
-	const std::wstring title = L"Tiny Rogue";
+	const std::wstring title = L"Boomgue";
 	const sf::Vector2i mapSize(80, 25);
 
 	const sf::Vector2i statusSize(20, Status::TypeCount);
@@ -17,8 +17,6 @@ namespace
 
 	const int bottomMargin = 5;
 
-	std::string fps;
-	std::string mousePos;
 }
 
 Game::Game()
@@ -42,6 +40,7 @@ Game::Game()
 	unsigned int height = static_cast<unsigned int>(size.y * tileSize.y) + bottomMargin;
 	std::cout << "Window Size: " << width << " x " << height << '\n';
 
+	sceneSize = { width, height };
 	initializeWindow(sf::VideoMode(width, height), sf::Style::Close);
 
 	renderTexture.create(width, height);
@@ -85,14 +84,14 @@ void Game::run()
 
 		if (elapsedTime >= sf::seconds(1.f))
 		{
-			fps = "FPS: " + std::to_string(numFrames);
-			window.setTitle(fps + mousePos);
+			window.setTitle("FPS: " + std::to_string(numFrames));
 			elapsedTime -= sf::seconds(1.f);
 			numFrames = 0;
 		}
 #endif
 
-		render();
+		if (window.isOpen())
+			render();
 	}
 }
 
@@ -102,10 +101,38 @@ void Game::processInput()
 
 	while (window.pollEvent(event))
 	{
-		if (event.type == sf::Event::Closed)
-			window.close();
+		if (event.type == sf::Event::LostFocus)
+		{
+			escapeDown = false;
+			inventoryKeyDown = false;
+		}
+		else if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
+		{
+			bool* held = nullptr;
+			if (event.key.code == sf::Keyboard::Escape)
+				held = &escapeDown;
+			else if (event.key.code == sf::Keyboard::E)
+				held = &inventoryKeyDown;
 
-		else if (event.type == sf::Event::KeyPressed)
+			if (held)
+			{
+				const bool pressed = event.type == sf::Event::KeyPressed;
+				if (pressed && *held)
+					continue;
+				*held = pressed;
+			}
+		}
+
+		if (event.type == sf::Event::Closed)
+			closeRequested = true;
+
+		else if (event.type == sf::Event::Resized)
+			window.setView(fitGameView(sceneSize, { event.size.width, event.size.height }));
+
+		else if (!closeRequested && event.type == sf::Event::KeyReleased && event.key.code == sf::Keyboard::F11)
+			toggleFullscreen();
+
+		else if (!closeRequested && event.type == sf::Event::KeyPressed)
 		{
 			switch (event.key.code)
 			{
@@ -113,30 +140,24 @@ void Game::processInput()
 				postEffect = !postEffect;
 				break;
 			
-			// case sf::Keyboard::F10:
-				// toggleFullscreen();
-				// break;
 			}
+			stack.handleEvent(event);
 		}
 
-#ifdef _DEBUG
-		else if (event.type == sf::Event::MouseMoved)
-		{
-			int x = event.mouseMove.x / static_cast<int>(console->getTileSize().x);
-			int y = event.mouseMove.y / static_cast<int>(console->getTileSize().y);
-
-			mousePos = " Mouse: " + std::to_string(x) + ',' + std::to_string(y);
-			window.setTitle(fps + mousePos);
-		}
-#endif
-
-		stack.handleEvent(event);
 	}
 }
 
 void Game::update(sf::Time dt)
 {
 	stack.update(dt);
+	if (stack.isEmpty())
+		window.close();
+	else if (closeRequested && stack.canSaveProgress())
+	{
+		closeRequested = false;
+		if (stack.saveProgress())
+			window.close();
+	}
 }
 
 void Game::render()
@@ -172,6 +193,11 @@ void Game::loadResources()
 	// Sound effects from Donnie Russell's Tile Rogue
 	resources.loadSound(SoundID::Armor, "Sound/armor.wav");
 	resources.loadSound(SoundID::Bell, "Sound/bell.wav");
+	resources.loadSound(SoundID::MenuMove, "Sound/menu-move.wav");
+	resources.loadSound(SoundID::MenuSelect, "Sound/menu-select.wav");
+	resources.loadSound(SoundID::StatsOpen, "Sound/stats-open.wav");
+	resources.loadSound(SoundID::BombSmall, "Sound/bomb-small.wav");
+	resources.loadSound(SoundID::BombLarge, "Sound/bomb-large.wav");
 	resources.loadSound(SoundID::Confusion, "Sound/confusion.wav");
 	resources.loadSound(SoundID::Eat, "Sound/eat.wav");
 	resources.loadSound(SoundID::Experience, "Sound/experience.wav");
@@ -182,7 +208,7 @@ void Game::loadResources()
 	resources.loadSound(SoundID::MonsterDie, "Sound/monsterdie.wav");
 	resources.loadSound(SoundID::MonsterHit, "Sound/monsterhit.wav");
 	resources.loadSound(SoundID::MonsterMiss, "Sound/monstermiss.wav");
-	resources.loadSound(SoundID::RogueDie, "Sound/roguedie.wav");
+	resources.loadSound(SoundID::HeroDeath, "Sound/hero-death.wav");
 	resources.loadSound(SoundID::RogueHit, "Sound/roguehit.wav");
 	resources.loadSound(SoundID::RogueMiss, "Sound/roguemiss.wav");
 	resources.loadSound(SoundID::Stairs, "Sound/stairs.wav");
@@ -196,38 +222,24 @@ void Game::loadResources()
 void Game::initializeWindow(sf::VideoMode mode, sf::Uint32 style)
 {
 	window.create(mode, title, style);
-	// window.setFramerateLimit(30);
-	// window.setVerticalSyncEnabled(true);
+	if (!window.isOpen())
+		return;
 
-	centerWindow(window.getSystemHandle());
+	if (!(style & sf::Style::Fullscreen))
+		centerWindow(window.getSystemHandle());
+	window.setView(fitGameView(sceneSize, window.getSize()));
 }
 
 void Game::toggleFullscreen()
 {
-	static bool fullscreen = false;
-
-	fullscreen = !fullscreen;
-
-	sf::VideoMode mode;
-	sf::Uint32 style;
-
-	if (fullscreen)
+	if (!fullscreen)
 	{
-		mode = sf::VideoMode::getDesktopMode();
-		style = sf::Style::None;
+		initializeWindow(sf::VideoMode::getDesktopMode(), sf::Style::Fullscreen);
+		fullscreen = window.isOpen();
+		if (fullscreen)
+			return;
 	}
 
-	else
-	{
-		sf::Vector2i size = console->getSize();
-		sf::Vector2f tileSize = console->getTileSize();
-
-		size.y += std::max(statusSize.y, logSize.y);
-
-		mode.width = static_cast<unsigned int>(size.x * tileSize.x);
-		mode.height = static_cast<unsigned int>(size.y * tileSize.y) + bottomMargin;
-		style = sf::Style::Close;
-	}
-
-	initializeWindow(mode, style);
+	fullscreen = false;
+	initializeWindow(sf::VideoMode(sceneSize.x, sceneSize.y), sf::Style::Close);
 }

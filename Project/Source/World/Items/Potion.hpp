@@ -44,6 +44,8 @@ public:
 	bool isIdentified() const override;
 
 	static void initColors(Rng& rng);
+	static unsigned long long knowledge();
+	static void restoreKnowledge(unsigned long long mask);
 
 	static std::wstring randomColor(); // Rainbow
 	static std::wstring pickColor(Actor& actor, const std::wstring& color);

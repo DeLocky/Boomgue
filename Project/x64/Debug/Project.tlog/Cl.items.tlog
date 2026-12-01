@@ -6,6 +6,8 @@ C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Fov\Fov.cpp;C:\Users\a
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Fov\LightGridData.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\LightGridData.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Fov\Sector.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Sector.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\Console.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Console.obj
+C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\Bestiary.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Bestiary.obj
+C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\WorldSave.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\WorldSave.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\Game.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Game.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\GameObject.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\GameObject.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Game\Main.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Main.obj
@@ -17,6 +19,8 @@ C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Graphics\PostEffect.cp
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Map\Dungeon.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Dungeon.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Map\Map.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Map.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Map\MapGenerator.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\MapGenerator.obj
+C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\BestiaryScreen.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\BestiaryScreen.obj
+C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\WorldSelect.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\WorldSelect.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\Help.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Help.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\Inventory.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Inventory.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\Play.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Play.obj
@@ -27,6 +31,7 @@ C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Utility\ResourceManage
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\State.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\State.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\States\StateStack.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\StateStack.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Utility\Rng.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Rng.obj
+C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Utility\Language.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Language.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Utility\Utility.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Utility.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\Utility\WindowsHelper.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\WindowsHelper.obj
 C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\Source\World\Actor.cpp;C:\Users\arkda\Desktop\PortableGit\Boomgue\Project\x64\Debug\Actor.obj

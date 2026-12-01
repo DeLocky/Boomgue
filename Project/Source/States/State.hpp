@@ -4,6 +4,7 @@
 
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/System/Time.hpp>
+#include <SFML/System/Vector2.hpp>
 
 #include <memory>
 
@@ -22,6 +23,9 @@ public:
 	virtual void update(sf::Time dt) = 0;
 	virtual void drawBefore();
 	virtual void drawAfter();
+	virtual bool blocksUpdatesBelow() const { return false; }
+	virtual bool canSaveProgress() const { return true; }
+	virtual bool saveProgress() { return true; }
 
 	static void initialize(StateStack& stack, Console& console);
 

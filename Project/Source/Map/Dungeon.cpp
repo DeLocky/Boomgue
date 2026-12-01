@@ -11,7 +11,6 @@ namespace
 		return number / 2 * 2 + 1;
 	}
 
-	int noFood = 0;
 }
 
 void Dungeon::onGenerate()
@@ -31,7 +30,13 @@ void Dungeon::onGenerate()
 	for (int i = 0; i < 5; ++i)
 		relaxation(points);
 
-	// TODO: Gone rooms, secret doors/paths
+	// Leave space west of the starting room for the first-floor secret.
+	const Room startRoom(7, 9, 9, 7);
+	if (depth == 1)
+	{
+		map->rooms.push_back(startRoom);
+		carveRoom(startRoom, Tile::Floor);
+	}
 
 	for (auto it = points.begin(); it != points.end(); )
 	{
@@ -40,7 +45,7 @@ void Dungeon::onGenerate()
 		Room room;
 		room.width = odd(rng->rollDice(4, 3));
 		room.height = odd(rng->rollDice(3, 3));
-		room.left = odd(std::min(std::max(1, point.x - room.width / 2), map->width - room.width - 2));
+		room.left = odd(std::min(std::max(depth == 1 ? 9 : 1, point.x - room.width / 2), map->width - room.width - 2));
 		room.top = odd(std::min(std::max(1, point.y - room.height / 2), map->height - room.height - 2));
 
 		point.x = odd(room.left + room.width / 2);
@@ -58,6 +63,9 @@ void Dungeon::onGenerate()
 		else
 			it = points.erase(it);
 	}
+
+	if (depth == 1)
+		points.insert(points.begin(), { 11, 12 });
 
 	connectPoints(points);
 	removeWalls();
@@ -101,7 +109,7 @@ void Dungeon::onGenerate()
 	}
 
 	// Place stairs
-	auto upStairs = findFloor(map->rooms.front());
+	auto upStairs = depth == 1 ? sf::Vector2i(10, 12) : findFloor(map->rooms.front());
 	map->setUpStairs(upStairs);
 
 	auto downStairs = findFloor(map->rooms.back());
@@ -123,7 +131,7 @@ void Dungeon::onGenerate()
 		}
 
 		// Put the monster in
-		if (rng->getInt(100) < (value > 0 ? 80 : 25))
+		if ((depth != 1 || room != startRoom) && rng->getInt(100) < (value > 0 ? 80 : 25))
 		{
 			sf::Vector2i pos;
 
@@ -148,7 +156,42 @@ void Dungeon::onGenerate()
 	placeTraps();
 
 	if (depth == 1)
+	{
 		map->at(upStairs).type = Tile::Floor;
+		map->placeSecretRoom({ 6, 12 }, { -1, 0 });
+	}
+	else
+		placeSecretRoom();
+}
+
+void Dungeon::placeSecretRoom()
+{
+	struct Entrance { sf::Vector2i cell, direction; };
+	std::vector<Entrance> entrances;
+	for (const auto& room : map->rooms)
+	{
+		for (int x = room.left + 1; x < room.left + room.width - 1; ++x)
+		{
+			entrances.push_back({ { x, room.top - 1 }, { 0, -1 } });
+			entrances.push_back({ { x, room.top + room.height }, { 0, 1 } });
+		}
+		for (int y = room.top + 1; y < room.top + room.height - 1; ++y)
+		{
+			entrances.push_back({ { room.left - 1, y }, { -1, 0 } });
+			entrances.push_back({ { room.left + room.width, y }, { 1, 0 } });
+		}
+	}
+
+	if (entrances.empty())
+		return;
+
+	const auto first = rng->getInt(static_cast<int>(entrances.size()));
+	for (std::size_t offset = 0; offset < entrances.size(); ++offset)
+	{
+		const auto& entrance = entrances[(first + offset) % entrances.size()];
+		if (map->placeSecretRoom(entrance.cell, entrance.direction))
+			return;
+	}
 }
 
 sf::Vector2i Dungeon::findFloor(const Room& room)
@@ -226,8 +269,10 @@ void Dungeon::placeItems()
 	const int TreasureRoom = 15; // TREAS_ROOM 20 > 15
 	const int MaxItems = 10; // MAXOBJ 9 > 10
 
-	if (rng->getInt(TreasureRoom) == 0)
-		addTreasures(rng->getOne(map->rooms));
+	const int firstTreasureRoom = depth == 1 ? 1 : 0;
+	const int eligibleRooms = static_cast<int>(map->rooms.size()) - firstTreasureRoom;
+	if (eligibleRooms > 0 && rng->getInt(TreasureRoom) == 0)
+		addTreasures(map->rooms[firstTreasureRoom + rng->getInt(eligibleRooms)]);
 
 	for (int i = 0; i < MaxItems; ++i)
 	{
@@ -252,8 +297,10 @@ void Dungeon::placeItems()
 void Dungeon::placeTraps()
 {
 	const int MaxTraps = 10;
+	const int firstTrapRoom = depth == 1 ? 1 : 0;
+	const int eligibleRooms = static_cast<int>(map->rooms.size()) - firstTrapRoom;
 
-	if (rng->getInt(10) < depth)
+	if (eligibleRooms > 0 && rng->getInt(10) < depth)
 	{
 		// int numTraps = rng->getInt(depth / 4) + 1;
 		int numTraps = 1;
@@ -270,7 +317,7 @@ void Dungeon::placeTraps()
 
 			do
 			{
-				const auto& room = rng->getOne(map->rooms);
+				const auto& room = map->rooms[firstTrapRoom + rng->getInt(eligibleRooms)];
 				pos = findFloor(room);
 
 			} while (map->trapAt(pos));

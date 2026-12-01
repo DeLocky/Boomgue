@@ -1,4 +1,5 @@
 #include "Scroll.hpp"
+#include "../../Utility/Language.hpp"
 #include "Potion.hpp" // pickColor
 #include "Weapon.hpp"
 #include "../../World/World.hpp"
@@ -61,6 +62,11 @@ namespace
 
 std::wstring Scroll::getAName() const
 {
+	if (isRussian())
+	{
+		const std::wstring amount = count > 1 ? std::to_wstring(count) + L" x " : L"";
+		return amount + L"\u0441\u0432\u0438\u0442\u043e\u043a: " + (scrolls[which].know ? localize(scrolls[which].name) : names[which]);
+	}
 	std::wostringstream oss;
 
 	if (count == 1)
@@ -86,7 +92,7 @@ bool Scroll::use(Actor& actor)
 	{
 	case Scroll::Confuse:
 		actor.addFlag(Actor::CanConfuse);
-		message(L"your hands begin to glow " + Potion::pickColor(actor, L"red") + L".", Color::White);
+		message(L"your hands begin to glow {0}.", { Potion::pickColor(actor, L"red") }, Color::White);
 		break;
 
 	case Scroll::Map:
@@ -147,7 +153,7 @@ bool Scroll::use(Actor& actor)
 		{
 			armor->enchant();
 			armor->removeFlag(Item::IsCursed);
-			message(L"your armor glows " + Potion::pickColor(actor, L"silver") + L" for a moment.", Color::White);
+			message(L"your armor glows {0} for a moment.", { Potion::pickColor(actor, L"silver") }, Color::White);
 		}
 
 		else
@@ -160,8 +166,12 @@ bool Scroll::use(Actor& actor)
 	case Scroll::IdArmor:
 	case Scroll::IdRingOrStick:
 		scrolls[which].know = true;
-		message(L"this scroll is an " + scrolls[which].name + L" scroll.", Color::White);
-		pushState(std::make_unique<Inventory>(actor, static_cast<Inventory::Mode>(Inventory::IdPotion + which - static_cast<int>(Scroll::IdPotion))));
+		message(isRussian() ? L"\u0421\u0432\u0438\u0442\u043e\u043a: " + localize(scrolls[which].name) + L"." : L"this scroll is an " + scrolls[which].name + L" scroll.", Color::White);
+		{
+			const auto mode = static_cast<Inventory::Mode>(Inventory::IdPotion + which - static_cast<int>(Scroll::IdPotion));
+			getWorld().setPendingIdentification(mode);
+			pushState(std::make_unique<Inventory>(actor, mode));
+		}
 		return false; // Do not take a turn here
 
 	case Scroll::Scare:
@@ -210,7 +220,7 @@ bool Scroll::use(Actor& actor)
 			weapon->enchant();
 			weapon->removeFlag(Item::IsCursed);
 
-			message(L"your " + weapon->getName() + L" glows " + Potion::pickColor(actor, L"blue") + L" for a moment.", Color::White);
+			message(L"your {0} glows {1} for a moment.", { weapon->getName(), Potion::pickColor(actor, L"blue") }, Color::White);
 		}
 
 		else
@@ -290,7 +300,7 @@ bool Scroll::use(Actor& actor)
 		{
 			scrolls[which].know = true;
 			armor->addFlag(Item::IsProtected);
-			message(L"your armor is covered by a shimmering " + Potion::pickColor(actor, L"gold") + L" shield.", Color::White);
+			message(L"your armor is covered by a shimmering {0} shield.", { Potion::pickColor(actor, L"gold") }, Color::White);
 		}
 
 		else
@@ -315,8 +325,24 @@ bool Scroll::isIdentified() const
 	return scrolls[which].know;
 }
 
+unsigned long long Scroll::knowledge()
+{
+	unsigned long long mask = 0;
+	for (std::size_t i = 0; i < scrolls.size(); ++i)
+		if (scrolls[i].know)
+			mask |= 1ULL << i;
+	return mask;
+}
+
+void Scroll::restoreKnowledge(unsigned long long mask)
+{
+	for (std::size_t i = 0; i < scrolls.size(); ++i)
+		scrolls[i].know = ((mask >> i) & 1ULL) != 0;
+}
+
 void Scroll::initNames(Rng& rng)
 {
+	restoreKnowledge(0);
 	/* init.c */
 	// init_names: Generate the names of the various scrolls
 

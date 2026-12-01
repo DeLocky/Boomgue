@@ -107,6 +107,7 @@ void GameObject::message(const std::wstring& str, const std::vector<Word>& words
 
 void GameObject::playSound(SoundID id)
 {
+	removeStoppedSounds();
 	sounds.emplace_back(resources->getSound(id));
 	sounds.back().setVolume(75);
 	sounds.back().play();

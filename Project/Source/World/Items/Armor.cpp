@@ -1,4 +1,5 @@
 #include "Armor.hpp"
+#include "../../Utility/Language.hpp"
 #include "../Actor.hpp"
 #include "../../Graphics/Color.hpp"
 
@@ -35,7 +36,7 @@ namespace
 
 std::wstring Armor::getName() const
 {
-	return armors[which].name;
+	return localize(armors[which].name);
 }
 
 std::wstring Armor::getAName() const
@@ -43,9 +44,9 @@ std::wstring Armor::getAName() const
 	std::wostringstream oss;
 
 	if (hasFlag(Item::IsKnow))
-		oss << std::showpos << armor << L" " << armors[which].name << L" [" << std::noshowpos << 10 - getArmor() << L"]";
+		oss << std::showpos << armor << L" " << localize(armors[which].name) << L" [" << std::noshowpos << 10 - getArmor() << L"]";
 	else
-		oss << armors[which].name;
+		oss << localize(armors[which].name);
 
 	return oss.str();
 }

@@ -249,18 +249,15 @@ ActorPlayer::Ptr ActorPlayer::createActor()
 	actor->setEquipment(Actor::Weapon, weapon.get());
 	actor->addPack(std::move(weapon));
 
-	// A +1 bow
-	auto bow = Weapon::createWeapon(Weapon::Bow, 1, 0);
-	bow->addFlag(Item::IsKnow);
-	bow->addFlag(Item::IsFound);
-	actor->addPack(std::move(bow));
+	auto smallBombs = Item::createItem(ItemType::SmallBomb, 0);
+	smallBombs->setCount(5);
+	smallBombs->addFlag(Item::IsFound);
+	actor->addPack(std::move(smallBombs));
 
-	// Some arrows
-	auto arrows = Weapon::createWeapon(Weapon::Arrow);
-	arrows->setCount(randomInt(15) + 25);
-	arrows->addFlag(Item::IsKnow);
-	arrows->addFlag(Item::IsFound);
-	actor->addPack(std::move(arrows));
+	auto bombs = Item::createItem(ItemType::Bomb, 0);
+	bombs->setCount(2);
+	bombs->addFlag(Item::IsFound);
+	actor->addPack(std::move(bombs));
 
 	return actor;
 }

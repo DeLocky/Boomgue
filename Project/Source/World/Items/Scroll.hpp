@@ -46,6 +46,8 @@ public:
 	bool isIdentified() const override;
 
 	static void initNames(Rng& rng);
+	static unsigned long long knowledge();
+	static void restoreKnowledge(unsigned long long mask);
 
 	static int pickOne(Rng& rng);
 };

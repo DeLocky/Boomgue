@@ -1,4 +1,5 @@
 #include "AttackAction.hpp"
+#include "../Utility/Language.hpp"
 #include "WalkAction.hpp"
 #include "../World/World.hpp"
 #include "../World/Items/Potion.hpp" // pickColor
@@ -219,7 +220,7 @@ bool AttackAction::perform(Actor& actor)
 			// thunk: A missile hits a monster
 			if (weapon->getType() == ItemType::Weapon)
 			{
-				Word theName(L"the " + weapon->getName(), weapon->getColor());
+				Word theName(std::wstring(translate(L"the ", L"")) + weapon->getName(), weapon->getColor());
 				message(L"{0} hits {1}.", { theName, target });
 			}
 
@@ -239,7 +240,10 @@ bool AttackAction::perform(Actor& actor)
 			// hit: Print a message to indicate a succesful hit
 			if (actor.getChar() != L'I')
 			{
-				message(L"{0}{1}{2}.", { actor, hitStrings[i], target });
+				if (isRussian())
+					message(L"{0} hits {1}.", { actor, target });
+				else
+					message(L"{0}{1}{2}.", { actor, hitStrings[i], target });
 
 				if (actor.getType() == Actor::Hero)
 					playSound(SoundID::RogueHit);
@@ -255,7 +259,7 @@ bool AttackAction::perform(Actor& actor)
 
 			if (actor.getType() == Actor::Hero)
 			{
-				message(L"your hands stop glowing " + Potion::pickColor(actor, L"red") + L".");
+				message(L"your hands stop glowing {0}.", { Potion::pickColor(actor, L"red") });
 
 				if (!target.isDead() && !actor.hasFlag(Actor::IsBlind))
 					message(L"{0} appears confused.", { target });
@@ -275,7 +279,7 @@ bool AttackAction::perform(Actor& actor)
 			// bounce: A missile misses a monster
 			if (weapon->getType() == ItemType::Weapon)
 			{
-				Word theName(L"the " + weapon->getName(), weapon->getColor());
+				Word theName(std::wstring(translate(L"the ", L"")) + weapon->getName(), weapon->getColor());
 				message(L"{0} misses {1}.", { theName, target });
 			}
 
@@ -293,7 +297,10 @@ bool AttackAction::perform(Actor& actor)
 			// miss: Print a message to indicate a poor swing
 			if (actor.getChar() != L'I')
 			{
-				message(L"{0}{1} {2}.", { actor, missStrings[i], target });
+				if (isRussian())
+					message(L"{0} misses {1}.", { actor, target });
+				else
+					message(L"{0}{1} {2}.", { actor, missStrings[i], target });
 
 				if (actor.getType() == Actor::Hero)
 					playSound(SoundID::RogueMiss);

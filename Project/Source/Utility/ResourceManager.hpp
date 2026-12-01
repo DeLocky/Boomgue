@@ -26,6 +26,11 @@ enum class SoundID
 {
 	Armor, // TODO: Wear/take off
 	Bell, // TODO:
+	MenuMove,
+	MenuSelect,
+	StatsOpen,
+	BombSmall,
+	BombLarge,
 	Confusion,
 	Eat,
 	Experience,
@@ -36,7 +41,7 @@ enum class SoundID
 	MonsterDie,
 	MonsterHit,
 	MonsterMiss,
-	RogueDie,
+	HeroDeath,
 	RogueHit,
 	RogueMiss,
 	Stairs,

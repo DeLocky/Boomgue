@@ -1,4 +1,5 @@
 #include "Effect.hpp"
+#include "../Utility/Language.hpp"
 #include "World.hpp"
 #include "../Graphics/BloomEffect.hpp" // REMOVE:
 #include "../Graphics/Color.hpp"
@@ -131,7 +132,7 @@ void Effect::end(Actor& actor)
 
 	case Actor::IsConfused:
 		// unconfuse: Release the poor player from his confusion
-		message(L"you feel less " + actor.chooseStr(L"trippy", L"confused") + L" now.", Color::White);
+		message(isRussian() ? std::wstring(L"\u0421\u043e\u0437\u043d\u0430\u043d\u0438\u0435 \u043f\u0440\u043e\u044f\u0441\u043d\u044f\u0435\u0442\u0441\u044f.") : L"you feel less " + actor.chooseStr(L"trippy", L"confused") + L" now.", Color::White);
 		break;
 
 	case Actor::IsHallucinating:

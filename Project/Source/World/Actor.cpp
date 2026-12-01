@@ -1,4 +1,6 @@
 #include "Actor.hpp"
+#include "../Game/Bestiary.hpp"
+#include "../Utility/Language.hpp"
 #include "World.hpp"
 #include "../Game/Console.hpp"
 #include "../Graphics/Color.hpp"
@@ -113,16 +115,16 @@ std::wstring Actor::getAName() const
 	std::wstring result;
 
 	if (type == Actor::Hero)
-		result = L"you";
+		result = localize(L"you");
 	else if (!getWorld().isVisible(*this))
-		result = L"something";
+		result = localize(L"something");
 	else
 	{
 		// HACK: Xeroc
 		if (disguise < L'A' || disguise > L'Z')
-			result = L"a " + monsters['X'].name;
+			result = std::wstring(translate(L"a ", L"")) + localize(monsters['X'].name);
 		else
-			result = L"a " + monsters[disguise - L'A'].name;
+			result = std::wstring(translate(L"a ", L"")) + localize(monsters[disguise - L'A'].name);
 	}
 
 	return result;
@@ -133,16 +135,16 @@ std::wstring Actor::getTheName() const
 	std::wstring result;
 
 	if (type == Actor::Hero)
-		result = L"you";
+		result = localize(L"you");
 	else if (!getWorld().isVisible(*this))
-		result = L"something";
+		result = localize(L"something");
 	else
 	{
 		// HACK: Xeroc
 		if (disguise < L'A' || disguise > L'Z')
-			result = L"the " + monsters['X'].name;
+			result = std::wstring(translate(L"the ", L"")) + localize(monsters['X'].name);
 		else
-			result = L"the " + monsters[disguise - L'A'].name;
+			result = std::wstring(translate(L"the ", L"")) + localize(monsters[disguise - L'A'].name);
 	}
 
 	return result;
@@ -271,7 +273,7 @@ void Actor::gainExp(int exp)
 		stats.maxhp += add;
 		stats.hp += add;
 
-		message(L"welcome to level " + std::to_wstring(i) + L".", Color::Yellow);
+		message(translate(L"welcome to level ", L"\u0412\u044b \u0434\u043e\u0441\u0442\u0438\u0433\u043b\u0438 \u0443\u0440\u043e\u0432\u043d\u044f ") + std::to_wstring(i) + L".", Color::Yellow);
 		playSound(SoundID::Experience);
 	}
 }
@@ -381,7 +383,6 @@ void Actor::killed(Actor& target)
 	if (target.getType() == Actor::Hero)
 	{
 		message(L"you died...", Color::Blood);
-		playSound(SoundID::RogueDie);
 
 		// Identify all items in the pack
 		for (auto& item : target.pack)
@@ -390,6 +391,7 @@ void Actor::killed(Actor& target)
 	
 	else if (type == Actor::Hero)
 	{
+		Bestiary::defeat(target.getChar());
 		message(L"{0} have defeated {1}.", { *this, target });
 		playSound(SoundID::MonsterDie);
 		gainExp(target.getExp());
@@ -445,8 +447,7 @@ void Actor::death(const std::wstring& cause)
 {
 	// NOTE: Player only
 	stats.hp = 0;
-	message(L"you died by " + cause + L".", Color::Blood);
-	playSound(SoundID::RogueDie);
+	message(translate(L"you died by ", L"\u041f\u0440\u0438\u0447\u0438\u043d\u0430 \u0433\u0438\u0431\u0435\u043b\u0438: ") + localize(cause) + L".", Color::Blood);
 }
 
 void Actor::attack(Actor& target)
@@ -636,12 +637,23 @@ void Actor::potionHeal(bool extra)
 	}
 }
 
+int Actor::getGripHits()
+{
+	return VfHit;
+}
+
+void Actor::setGripHits(int hits)
+{
+	VfHit = hits;
+	monsters[L'F' - L'A'].stats.damage = std::to_string(hits) + "x1";
+}
+
 void Actor::engulf()
 {
 	takeDamage(VfHit);
 
 	if (isDead())
-		death(L"a venus flytrap");
+		death(translate(L"a venus flytrap", L"\u0432\u0435\u043d\u0435\u0440\u0438\u043d\u0430 \u043c\u0443\u0445\u043e\u043b\u043e\u0432\u043a\u0430"));
 }
 
 void Actor::unhold()
@@ -686,6 +698,8 @@ Item* Actor::addPack(std::unique_ptr<Item> item)
 		}
 		break;
 
+	case ItemType::Bomb:
+	case ItemType::SmallBomb:
 	case ItemType::Weapon:
 		if (item->getGroup() > 0)
 		{
@@ -721,16 +735,12 @@ std::unique_ptr<Item> Actor::unpack(Item& item, bool hurl)
 	Item* i = (*found).get();
 
 	//
-	if (thrownItem == i)
-		thrownItem = nullptr;
-	
+	Item*& repeat = i->isBomb() ? thrownBomb : thrownItem;
+	if (repeat == i)
+		repeat = nullptr;
+
 	if (hurl)
-	{
-		if (i->getCount() > 1)
-			thrownItem = i;
-		else
-			thrownItem = nullptr;
-	}
+		repeat = i->getCount() > 1 ? i : nullptr;
 	//
 
 	if (i->getCount() > 1 && (i->getGroup() == 0 || hurl))
@@ -922,6 +932,16 @@ void Actor::repaint()
 void Actor::draw(Console& console)
 {
 	console.setChar(getPosition().x, getPosition().y, disguise, getColor());
+}
+
+const std::vector<int>& Actor::getMonsterOrder()
+{
+	return dwellers;
+}
+
+std::wstring Actor::getMonsterName(wchar_t glyph)
+{
+	return localize(monsters[glyph - L'A'].name);
 }
 
 Actor::Ptr Actor::createMonster(Rng& rng, int depth, bool wander)

@@ -1,4 +1,5 @@
 #include "Item.hpp"
+#include "../Utility/Language.hpp"
 #include "ActorPlayer.hpp" // REMOVE:
 #include "../Graphics/Color.hpp"
 #include "../Utility/Rng.hpp"
@@ -20,8 +21,8 @@ namespace
 	/* extern.c */
 	std::vector<Item::Info> things =
 	{
-		{ L"potion", 26, L'!' },
-		{ L"sroll",  36, L'?' },
+		{ L"potion", 23, L'!' },
+		{ L"sroll",  29, L'?' },
 		{ L"food",   16, L'%' },
 		{ L"weapon",  7, L')' },
 		{ L"armor",   7, L'[' },
@@ -29,18 +30,23 @@ namespace
 		{ L"stick",   4, L'/' },
 		{ L"gold",    0, L'*' },
 		{ L"amulet",  0, L'"' },
+		{ L"bomb",    2, L'&' },
+		{ L"small bomb", 8, L'o' },
 	};
 
+	constexpr int goldGroup = 1;
+	constexpr int bombGroup = 2;
+	constexpr int smallBombGroup = 3;
 	const std::wstring fruit = L"slime-mold";
 }
 
-int Item::Group = 2;
+int Item::Group = smallBombGroup + 1;
 
 Item::Item(ItemType type)
 	: Entity(things[static_cast<int>(type)].worth) // glyph
 	, type(type)
 {
-	setColor(Color::Yellow);
+	setColor(isSmallBomb() ? sf::Color(255, 171, 53) : Color::Yellow);
 }
 
 std::wstring Item::getAName() const
@@ -52,7 +58,9 @@ std::wstring Item::getAName() const
 	case ItemType::Food:
 		if (which == 1)
 		{
-			if (count == 1)
+			if (isRussian())
+				oss << (count > 1 ? std::to_wstring(count) + L" x " : L"") << localize(fruit);
+			else if (count == 1)
 				oss << (isVowel(fruit) ? L"an " : L"a ") << fruit;
 			else
 				oss << count << L" " << fruit << L"s";
@@ -61,18 +69,31 @@ std::wstring Item::getAName() const
 		else
 		{
 			if (count == 1)
-				oss << L"some food";
+				oss << translate(L"some food", L"\u0435\u0434\u0430");
 			else
-				oss << count << L" rations of food";
+				oss << count << translate(L" rations of food", L" \u043f\u043e\u0440\u0446. \u0435\u0434\u044b");
 		}
 		break;
 
 	case ItemType::Gold:
-		oss << count << L" gold pieces";
+		oss << count << translate(L" gold pieces", L" \u0437\u043e\u043b.");
+		break;
+
+	case ItemType::Bomb:
+		if (count > 1)
+			oss << count << L" " << translate(L"bombs", L"\u0431\u043e\u043c\u0431");
+		else
+			oss << translate(L"a bomb", L"\u0431\u043e\u043c\u0431\u0430");
+		break;
+
+	case ItemType::SmallBomb:
+		if (count > 1)
+			oss << count << L" x ";
+		oss << translate(L"small bomb", L"\u043c\u0430\u043b\u0430\u044f \u0431\u043e\u043c\u0431\u0430");
 		break;
 
 	case ItemType::Amulet:
-		oss << L"the Amulet of Yendor";
+		oss << translate(L"the Amulet of Yendor", L"\u0410\u043c\u0443\u043b\u0435\u0442 \u0419\u0435\u043d\u0434\u043e\u0440\u0430");
 		break;
 	}
 
@@ -82,6 +103,11 @@ std::wstring Item::getAName() const
 ItemType Item::getType() const
 {
 	return type;
+}
+
+bool Item::isBomb() const
+{
+	return type == ItemType::Bomb || isSmallBomb();
 }
 
 bool Item::hasFlag(Flags flag) const
@@ -208,18 +234,18 @@ void Item::eat(Actor& actor)
 	dynamic_cast<ActorPlayer&>(actor).eatFood();
 
 	if (which == 1)
-		message(L"my, that was a yummy " + fruit + L".", Color::White);
+		message(isRussian() ? std::wstring(L"\u041a\u0430\u043a\u043e\u0439 \u0432\u043a\u0443\u0441\u043d\u044b\u0439 \u0441\u043b\u0438\u0437\u0435\u0432\u0438\u043a!") : L"my, that was a yummy " + fruit + L".", Color::White);
 
 	else
 	{
 		if (randomInt(100) > 70)
 		{
-			message(actor.chooseStr(L"bummer", L"yuk") + L", this food tastes awful.", Color::White);
+			message(isRussian() ? std::wstring(L"\u0424\u0443, \u043a\u0430\u043a\u0430\u044f \u043d\u0435\u0432\u043a\u0443\u0441\u043d\u0430\u044f \u0435\u0434\u0430.") : actor.chooseStr(L"bummer", L"yuk") + L", this food tastes awful.", Color::White);
 			actor.gainExp(1);
 		}
 
 		else
-			message(actor.chooseStr(L"oh, wow", L"yum") + L", that tasted good.", Color::White);
+			message(isRussian() ? std::wstring(L"\u0412\u043a\u0443\u0441\u043d\u043e!") : actor.chooseStr(L"oh, wow", L"yum") + L", that tasted good.", Color::White);
 	}
 
 	--count;
@@ -268,7 +294,7 @@ bool Item::isMagic() const
 	return false;
 }
 
-bool Item::dropCheck(Actor& actor) const
+bool Item::dropCheck(Actor& actor, bool unequip) const
 {
 	/* things.c */
 	// dropcheck: Do special checks for dropping or unweilding|unwearing|unringing
@@ -284,12 +310,12 @@ bool Item::dropCheck(Actor& actor) const
 				Item* item = actor.getEquipment(slot);
 
 				// message(L"you can't.  It appears to be cursed.", Color::White);
-				message(L"you can't.  Your " + item->getName() + L" appears to be cursed.", Color::White);
+				message(isRussian() ? L"\u041f\u043e\u0445\u043e\u0436\u0435, \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u043f\u0440\u043e\u043a\u043b\u044f\u0442: " + item->getName() + L"." : L"you can't.  Your " + item->getName() + L" appears to be cursed.", Color::White);
 				return false;
 			}
 
-			else
-				actor.setEquipment(slot, nullptr); // unequip
+			else if (unequip)
+				actor.setEquipment(slot, nullptr);
 
 			break;
 		}
@@ -301,7 +327,7 @@ bool Item::dropCheck(Actor& actor) const
 void Item::repaint()
 {
 	setChar(things[static_cast<int>(type)].worth);
-	setColor(Color::Yellow);
+	setColor(isSmallBomb() ? sf::Color(255, 171, 53) : Color::Yellow);
 }
 
 void Item::initItems(Rng& rng)
@@ -310,7 +336,6 @@ void Item::initItems(Rng& rng)
 	Scroll::initNames(rng);
 	Stick::initMaterials(rng);
 	Ring::initStones(rng);
-	// Group = 2;
 }
 
 Item::Ptr Item::detachOne()
@@ -345,6 +370,12 @@ Item::Ptr Item::createItem(ItemType type, int which)
 	case ItemType::Food:
 		item = std::make_unique<Item>(type);
 		item->which = which;
+		break;
+
+	case ItemType::Bomb:
+	case ItemType::SmallBomb:
+		item = std::make_unique<Item>(type);
+		item->group = item->isSmallBomb() ? smallBombGroup : bombGroup;
 		break;
 
 	case ItemType::Weapon:
@@ -391,6 +422,15 @@ Item::Ptr Item::createItem(Rng& rng, int& noFood)
 		noFood = 0;
 		item = std::make_unique<Item>(type);
 		item->which = rng.getInt(10) > 0 ? 0 : 1;
+		break;
+
+	case ItemType::SmallBomb:
+		item = createItem(type, 0);
+		item->setCount(rng.getInt(3) + 2);
+		break;
+
+	case ItemType::Bomb:
+		item = createItem(type, 0);
 		break;
 
 	case ItemType::Weapon:
@@ -460,7 +500,7 @@ Item::Ptr Item::createGold(int value)
 
 	item->count = value;
 	item->addFlag(Item::IsMany);
-	item->group = 1; // GOLDGRP 1
+	item->group = goldGroup;
 
 	return item;
 }

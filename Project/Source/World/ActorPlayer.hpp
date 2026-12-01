@@ -8,6 +8,7 @@ class Item;
 
 class ActorPlayer : public Actor
 {
+	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<ActorPlayer>;
 

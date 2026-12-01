@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -151,6 +151,8 @@
     <ClCompile Include="Source\Fov\LightGridData.cpp" />
     <ClCompile Include="Source\Fov\Sector.cpp" />
     <ClCompile Include="Source\Game\Console.cpp" />
+    <ClCompile Include="Source\Game\Bestiary.cpp" />
+    <ClCompile Include="Source\Game\WorldSave.cpp" />
     <ClCompile Include="Source\Game\Game.cpp" />
     <ClCompile Include="Source\Game\GameObject.cpp" />
     <ClCompile Include="Source\Game\Main.cpp" />
@@ -162,6 +164,8 @@
     <ClCompile Include="Source\Map\Dungeon.cpp" />
     <ClCompile Include="Source\Map\Map.cpp" />
     <ClCompile Include="Source\Map\MapGenerator.cpp" />
+    <ClCompile Include="Source\States\BestiaryScreen.cpp" />
+    <ClCompile Include="Source\States\WorldSelect.cpp" />
     <ClCompile Include="Source\States\Help.cpp" />
     <ClCompile Include="Source\States\Inventory.cpp" />
     <ClCompile Include="Source\States\Play.cpp" />
@@ -172,6 +176,7 @@
     <ClCompile Include="Source\States\State.cpp" />
     <ClCompile Include="Source\States\StateStack.cpp" />
     <ClCompile Include="Source\Utility\Rng.cpp" />
+    <ClCompile Include="Source\Utility\Language.cpp" />
     <ClCompile Include="Source\Utility\Utility.cpp" />
     <ClCompile Include="Source\Utility\WindowsHelper.cpp" />
     <ClCompile Include="Source\World\Actor.cpp" />
@@ -202,6 +207,8 @@
     <ClInclude Include="Source\Fov\LightGridData.hpp" />
     <ClInclude Include="Source\Fov\Sector.hpp" />
     <ClInclude Include="Source\Game\Console.hpp" />
+    <ClInclude Include="Source\Game\Bestiary.hpp" />
+    <ClInclude Include="Source\Game\WorldSave.hpp" />
     <ClInclude Include="Source\Game\Game.hpp" />
     <ClInclude Include="Source\Game\GameObject.hpp" />
     <ClInclude Include="Source\Game\MessageLog.hpp" />
@@ -213,18 +220,20 @@
     <ClInclude Include="Source\Map\Map.hpp" />
     <ClInclude Include="Source\Map\MapGenerator.hpp" />
     <ClInclude Include="Source\Map\Tile.hpp" />
+    <ClInclude Include="Source\States\BestiaryScreen.hpp" />
+    <ClInclude Include="Source\States\WorldSelect.hpp" />
     <ClInclude Include="Source\States\Help.hpp" />
     <ClInclude Include="Source\States\Inventory.hpp" />
     <ClInclude Include="Source\States\Play.hpp" />
     <ClInclude Include="Source\States\ThrowOrZap.hpp" />
     <ClInclude Include="Source\States\Title.hpp" />
     <ClInclude Include="Source\Utility\Direction.hpp" />
-    <ClInclude Include="Source\Utility\ResorceManager.hpp" />
     <ClInclude Include="Source\Graphics\Color.hpp" />
     <ClInclude Include="Source\States\State.hpp" />
     <ClInclude Include="Source\States\StateStack.hpp" />
     <ClInclude Include="Source\Utility\ResourceManager.hpp" />
     <ClInclude Include="Source\Utility\Rng.hpp" />
+    <ClInclude Include="Source\Utility\Language.hpp" />
     <ClInclude Include="Source\Utility\Utility.hpp" />
     <ClInclude Include="Source\Utility\WindowsHelper.hpp" />
     <ClInclude Include="Source\World\Actor.hpp" />

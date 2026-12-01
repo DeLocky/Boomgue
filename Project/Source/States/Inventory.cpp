@@ -1,10 +1,17 @@
 #include "Inventory.hpp"
+#include "../Utility/Language.hpp"
 #include "StateStack.hpp"
 #include "../Game/Console.hpp"
 #include "../World/World.hpp"
 #include "../Action/ItemAction.hpp"
 #include "../Graphics/Color.hpp"
 
+#include "../World/Items/Armor.hpp"
+#include "../World/Items/Ring.hpp"
+#include "../World/Items/Stick.hpp"
+#include "../World/Items/Weapon.hpp"
+
+#include <algorithm>
 #include <cwctype> // iswalpha, towupper
 
 namespace
@@ -27,7 +34,7 @@ Inventory::Inventory(Actor& actor, Mode mode)
 
 	case Throw:
 		for (const auto& item : actor.pack)
-			if (item->getType() == ItemType::Weapon)
+			if (item->getType() == ItemType::Weapon || item->isBomb())
 				items.emplace_back(item.get());
 		break;
 
@@ -65,6 +72,12 @@ Inventory::Inventory(Actor& actor, Mode mode)
 
 void Inventory::handleKeyboard(sf::Keyboard::Key key)
 {
+	if (key == sf::Keyboard::E && mode == Normal)
+	{
+		stack->popState();
+		return;
+	}
+
 	if (currentCommand >= 0)
 	{
 		switch (key)
@@ -112,13 +125,19 @@ void Inventory::handleKeyboard(sf::Keyboard::Key key)
 	switch (key)
 	{
 	case sf::Keyboard::Escape:
-	// case sf::Keyboard::I:
 	case sf::Keyboard::Insert:
 	case sf::Keyboard::Numpad0:
-		if (selected >= 0 && mode >= IdPotion)
+		if (mode >= IdPotion && !items.empty())
 			message(L"you must identify something.", Color::White);
 		else
+		{
+			if (mode >= IdPotion)
+			{
+				getWorld().setPendingIdentification(-1);
+				getWorld().endPlayerTurn();
+			}
 			stack->popState();
+		}
 		break;
 
 	case sf::Keyboard::Up:
@@ -162,46 +181,52 @@ void Inventory::handleKeyboard(sf::Keyboard::Key key)
 				switch (item.getType())
 				{
 				case ItemType::Potion:
-					command = L"Drink";
+					command = translate(L"Drink", L"\u0412\u044b\u043f\u0438\u0442\u044c");
 					break;
 
 				case ItemType::Scroll:
-					command = L"Read";
+					command = translate(L"Read", L"\u0427\u0438\u0442\u0430\u0442\u044c");
 					break;
 
 				case ItemType::Food:
-					command = L"Eat";
+					command = translate(L"Eat", L"\u0421\u044a\u0435\u0441\u0442\u044c");
 					break;
 
 				case ItemType::Weapon:
 				case ItemType::Armor:
 				case ItemType::Ring:
-					command = L"Equip";
+					command = translate(L"Equip", L"\u041d\u0430\u0434\u0435\u0442\u044c");
 
 					for (int j = 0; j < Actor::MaxSlot; ++j)
 					{
 						if (actor.getEquipment(static_cast<Actor::Slot>(j)) == &item)
 						{
-							command = L"Remove";
+							command = translate(L"Remove", L"\u0421\u043d\u044f\u0442\u044c");
 							break;
 						}
 					}
 					break;
 
+				case ItemType::Bomb:
+				case ItemType::SmallBomb:
+					command = translate(L"Throw", L"\u041c\u0435\u0442\u043d\u0443\u0442\u044c");
+					break;
+
 				case ItemType::Stick:
-					command = L"Zap";
+					command = translate(L"Zap", L"\u041d\u0430\u043f\u0440\u0430\u0432\u0438\u0442\u044c");
 					break;
 
 				default:
-					command = L"Use";
+					command = translate(L"Use", L"\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c");
 					break;
 				}
 
 				commands.emplace_back(command);
-				commands.emplace_back(L"Drop");
-				commands.emplace_back(L"Throw");
+				commands.emplace_back(translate(L"Drop", L"\u0411\u0440\u043e\u0441\u0438\u0442\u044c"));
+				if (!item.isBomb())
+					commands.emplace_back(translate(L"Throw", L"\u041c\u0435\u0442\u043d\u0443\u0442\u044c"));
 
-				playSound(SoundID::Bell);
+				playSound(SoundID::StatsOpen);
 			}
 
 			else
@@ -270,13 +295,13 @@ void Inventory::drawAfter()
 	std::wstring header;
 
 	if (mode == Apply)
-		header += L" Use what? ";
+		header += translate(L" Use what? ", L" \u0427\u0442\u043e \u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c? ");
 	else if (mode == Drop)
-		header += L" Drop what? ";
+		header += translate(L" Drop what? ", L" \u0427\u0442\u043e \u0431\u0440\u043e\u0441\u0438\u0442\u044c? ");
 	else if (mode == Throw)
-		header += L" Throw what? ";
+		header += translate(L" Throw what? ", L" \u0427\u0442\u043e \u043c\u0435\u0442\u043d\u0443\u0442\u044c? ");
 	else
-		header += L" Inventory ";
+		header += translate(L" Inventory ", L" \u0418\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c ");
 	
 	std::size_t goldSign = header.size();
 
@@ -354,7 +379,7 @@ void Inventory::drawAfter()
 		{
 			if (actor.getEquipment(static_cast<Actor::Slot>(j)) == &item)
 			{
-				std::wstring str = (j == Actor::Weapon ? L"(in hand)" : L"(worn)");
+				std::wstring str = (j == Actor::Weapon ? translate(L"(in hand)", L"(\u0432 \u0440\u0443\u043a\u0430\u0445)") : translate(L"(worn)", L"(\u043d\u0430\u0434\u0435\u0442\u043e)"));
 				console->setString(x + name.size() + 1, y, str, Color::DarkGray);
 				break;
 			}
@@ -366,7 +391,7 @@ void Inventory::drawAfter()
 
 	if (items.empty())
 	{
-		std::wstring str = (mode == Normal ? L"Your pack is empty" : L"You don't have anything appropriate");
+		std::wstring str = (mode == Normal ? translate(L"Your pack is empty", L"\u0420\u044e\u043a\u0437\u0430\u043a \u043f\u0443\u0441\u0442") : translate(L"You don't have anything appropriate", L"\u041d\u0435\u0442 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0438\u0445 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u043e\u0432"));
 		console->setString(left + (width - str.size()) / 2, top + 1, str, Color::DarkGray);
 	}
 
@@ -375,7 +400,7 @@ void Inventory::drawAfter()
 		int x = left + width;
 		int y = 1;
 
-		drawRect(x, y, 12, 5);
+		drawRect(x, y, 16, 5);
 
 		for (std::size_t i = 0; i < commands.size(); ++i)
 		{
@@ -386,7 +411,95 @@ void Inventory::drawAfter()
 		}
 
 		console->setColor(x + 4, y + 1 + currentCommand, commands[currentCommand].size(), 1, Color::DarkViolet);
+		drawItemStats(*items[selected], x, y + 6);
 	}
+}
+
+void Inventory::drawItemStats(const Item& item, int left, int top)
+{
+	const int width = console->getSize().x - left;
+	std::vector<std::wstring> lines;
+	const auto add = [&lines](const wchar_t* label, const std::wstring& value)
+	{
+		lines.emplace_back(std::wstring(label) + L" " + value);
+	};
+	const auto signedValue = [](int value)
+	{
+		return (value >= 0 ? L"+" : L"") + std::to_wstring(value);
+	};
+	const auto dice = [](const std::string& damage)
+	{
+		std::wstring result(damage.begin(), damage.end());
+		std::replace(result.begin(), result.end(), L'x', L'd');
+		return result;
+	};
+
+	if (item.getCount() > 1)
+		add(translate(L"Count", L"\u041a\u043e\u043b-\u0432\u043e"), std::to_wstring(item.getCount()));
+
+	if (!item.isIdentified())
+		lines.emplace_back(translate(L"Unidentified", L"\u041d\u0435 \u043e\u043f\u043e\u0437\u043d\u0430\u043d\u043e"));
+	else
+	{
+		switch (item.getType())
+		{
+		case ItemType::Weapon:
+			add(translate(L"To hit", L"\u041a \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u044e"), signedValue(item.getHitPlus()));
+			add(translate(L"Bonus damage", L"\u041a \u0443\u0440\u043e\u043d\u0443"), signedValue(item.getDamagePlus()));
+			add(translate(L"Base damage", L"\u0411\u0430\u0437\u043e\u0432\u044b\u0439 \u0443\u0440\u043e\u043d"), dice(item.getDamage()));
+			if (item.getLaunch() == Weapon::Bow)
+				add(translate(L"From bow", L"\u0418\u0437 \u043b\u0443\u043a\u0430"), dice(item.getDamageThrown()));
+			else if (item.getDamage() != item.getDamageThrown())
+				add(translate(L"Thrown", L"\u041f\u0440\u0438 \u0431\u0440\u043e\u0441\u043a\u0435"), dice(item.getDamageThrown()));
+			break;
+
+		case ItemType::Armor:
+		{
+			const auto& armor = static_cast<const Armor&>(item);
+			add(translate(L"Armor bonus", L"\u041a \u0437\u0430\u0449\u0438\u0442\u0435"), signedValue(armor.getEnchantment()));
+			add(translate(L"Protection", L"\u0417\u0430\u0449\u0438\u0442\u0430"), std::to_wstring(10 - armor.getArmor()));
+			break;
+		}
+
+		case ItemType::Ring:
+		{
+			const wchar_t* label = nullptr;
+			switch (item.getWhich())
+			{
+			case Ring::Protect: label = translate(L"To armor", L"\u041a \u0437\u0430\u0449\u0438\u0442\u0435"); break;
+			case Ring::AddStrength: label = translate(L"To strength", L"\u041a \u0441\u0438\u043b\u0435"); break;
+			case Ring::AddHit: label = translate(L"To hit", L"\u041a \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u044e"); break;
+			case Ring::AddDamage: label = translate(L"Bonus damage", L"\u041a \u0443\u0440\u043e\u043d\u0443"); break;
+			}
+			if (label)
+				add(label, signedValue(item.getRingPower()));
+			break;
+		}
+
+		case ItemType::Bomb:
+		case ItemType::SmallBomb:
+			add(translate(L"Center", L"\u0426\u0435\u043d\u0442\u0440"), item.isSmallBomb() ? L"2d4" : L"3d4");
+			add(translate(L"Nearby", L"\u0412\u043e\u043a\u0440\u0443\u0433"), item.isSmallBomb() ? L"1" : L"1d4");
+			break;
+
+		case ItemType::Stick:
+			add(translate(L"Charges", L"\u0417\u0430\u0440\u044f\u0434\u044b"),
+				std::to_wstring(static_cast<const Stick&>(item).getCharges()));
+			break;
+
+		default:
+			break;
+		}
+	}
+
+	if (lines.empty())
+		add(translate(L"Count", L"\u041a\u043e\u043b-\u0432\u043e"), std::to_wstring(item.getCount()));
+
+	drawRect(left, top, width, static_cast<int>(lines.size()) + 2);
+	const std::wstring title = translate(L" Stats ", L" \u041f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b ");
+	console->setString(left + (width - static_cast<int>(title.size())) / 2, top, title, Color::Yellow);
+	for (const auto& line : lines)
+		console->setString(left + 2, ++top, line.substr(0, width - 3));
 }
 
 bool Inventory::isClassic() const
@@ -404,7 +517,7 @@ void Inventory::use()
 		return;
 	}
 
-	else if (mode == Throw)
+	else if (mode == Throw || item.isBomb())
 	{
 		hurl();
 		return;
@@ -413,6 +526,7 @@ void Inventory::use()
 	else if (mode >= IdPotion)
 	{
 		item.identify();
+		getWorld().setPendingIdentification(-1);
 		message(L"this is {0}.", { item });
 		getWorld().endPlayerTurn();
 	}
@@ -444,6 +558,5 @@ void Inventory::hurl()
 {
 	Item& item = *items[selected];
 
-	if (item.dropCheck(actor))
-		std::make_unique<ThrowAction>(item)->perform(actor);
+	std::make_unique<ThrowAction>(item)->perform(actor);
 }

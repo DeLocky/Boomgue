@@ -28,6 +28,7 @@ public:
 	void message(const std::wstring& str, const std::vector<Word>& words, const sf::Color& color = sf::Color::White);
 
 	void popBack();
+	void clear();
 
 	// Variadic templates
 	// TODO: C++17 fold expressions

@@ -4,6 +4,7 @@
 
 class Armor : public Item
 {
+	friend class WorldSave;
 public:
 	enum Type
 	{
@@ -25,6 +26,7 @@ public:
 	std::wstring getAName() const override;
 
 	int getArmor() const override;
+	int getEnchantment() const { return armor; }
 
 	// wear/take off
 	bool use(Actor& actor) override;

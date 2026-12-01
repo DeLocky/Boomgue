@@ -1,70 +1,13 @@
 #include "Help.hpp"
 #include "StateStack.hpp"
 #include "../Game/Console.hpp"
-#include "../Graphics/Color.hpp"
+#include "../Utility/Language.hpp"
 
 namespace
 {
-	using Pair = std::pair<std::wstring, std::wstring>;
-
-	const std::vector<std::vector<Pair>> pages =
-	{
-		{
-			{ L"         ", L"" },
-			{ L"         ", L"- Standard -" },
-			{ L"         ", L"" },
-			{ L"    F1   ", L"display help" },
-			{ L"         ", L"" },
-			{ L"  7 8 9  ", L"" },
-			{ L"  4   6  ", L"move or attack (Shift to run)" },
-			{ L"  1 2 3  ", L"" },
-			{ L"         ", L"" },
-			{ L"  Space  ", L"interact with current tile (pick up items, use stairs or search)" },
-			{ L"    z    ", L"rest for a turn (Z to rest for 100 turns)" },
-			{ L"    i    ", L"show inventory" },
-			{ L"    f    ", L"fire thrown item again (if available)" },
-			{ L"         ", L"" },
-			{ L"         ", L"- Inventory -" },
-			{ L"         ", L"" },
-			{ L"  Space  ", L"choose an action" },
-			// { L"       a ", L"apply selected item" },
-			// { L"       d ", L"drop selected item" },
-			// { L"       t ", L"throw selected item" },
-		},
-
-		{
-			{ L"         ", L"" },
-			{ L"         ", L"- Classic -" },
-			{ L"         ", L"" },
-			{ L"    ?    ", L"display help" },
-			{ L"         ", L"" },
-			{ L"  y k u  ", L"" },
-			{ L"  h   l  ", L"move or attack (Shift to run)" },
-			{ L"  b j n  ", L"" },
-			{ L"         ", L"" },
-			{ L"    ,    ", L"pick something up (also g)" },
-			{ L"    .    ", L"rest for a turn" },
-			{ L"    s    ", L"search for trap/secret door" },
-			{ L"    a    ", L"use an item (quaff, read, eat, equip, remove or zap)" },
-			{ L"    d    ", L"drop object" },
-			{ L"    t    ", L"throw something" },
-			{ L"    >    ", L"go down a staircase" },
-			{ L"    <    ", L"go up a staircase" },
-		},
-
-		{
-			{ L"         ", L"" },
-			{ L"         ", L"- Numpad -" },
-			{ L"         ", L"" },
-			{ L"  7 8 9  ", L"" },
-			{ L"  4   6  ", L"move or attack (Shift to run)" },
-			{ L"  1 2 3  ", L"" },
-			{ L"         ", L"" },
-			{ L" Numpad0 ", L"show inventory or cancel command" },
-			{ L" Numpad5 ", L"rest for a turn" },
-			{ L"  Enter  ", L"interact with current tile" },
-		},
-	};
+	constexpr int width = 72;
+	constexpr int height = 20;
+	constexpr int backRow = 17;
 }
 
 void Help::handleKeyboard(sf::Keyboard::Key key)
@@ -75,68 +18,61 @@ void Help::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Insert:
 	case sf::Keyboard::Numpad0:
 	case sf::Keyboard::F1:
+	case sf::Keyboard::Enter:
+		playSound(SoundID::MenuSelect);
 		stack->popState();
 		break;
-
 	case sf::Keyboard::Slash:
 		if (sf::Keyboard::isKeyPressed(sf::Keyboard::LShift) || sf::Keyboard::isKeyPressed(sf::Keyboard::RShift))
+		{
+			playSound(SoundID::MenuSelect);
 			stack->popState();
+		}
 		break;
-
-	case sf::Keyboard::Left:
-	case sf::Keyboard::Up:
-		if (page > 0)
-			--page;
-		break;
-
-	case sf::Keyboard::Right:
-	case sf::Keyboard::Down:
-		if (page < pages.size() - 1)
-			++page;
+	default:
 		break;
 	}
 }
 
-void Help::update(sf::Time dt)
+void Help::update(sf::Time)
 {
 }
 
 void Help::drawAfter()
 {
-	int width = console->getSize().x - 2;
-	int height = console->getSize().y - 2;
-	int left = 1;
-	int top = 1;
-
+	const auto size = console->getSize();
+	const int left = (size.x - width) / 2;
+	const int top = (size.y - height) / 2;
 	drawRect(left, top, width, height);
-
-	std::wstring header = L" Commands (" + std::to_wstring(page + 1) + L"/3) ";
-	std::wstring footer = L" Press ";
-
-	if (page == 0)
-		footer += L"Right";
-	else if (page == pages.size() - 1)
-		footer += L"Left";
-	else
-		footer += L"Left/Right";
-
-	footer += L" to more, Esc to exit ";
-
-	console->setString(left + width / 2 - header.size() / 2, top, header);
-	console->setString(left + width / 2 - footer.size() / 2, top + height - 1, footer, Color::DarkGray);
-	console->setColor(left + width / 2 - header.size() / 2 + 11, top, Color::Yellow, Console::TextLayer);
-
-	// TODO: D to list discovered items
-
-	for (const auto& pair : pages[page])
+	const sf::Color accent(172, 255, 217);
+	const auto centered = [&](int y, const std::wstring& text)
 	{
-		console->setString(left + 2, ++top, pair.first, Color::Yellow);
-		console->setString(left + 2 + pair.first.size() + 1, top, pair.second);
+		console->setString(left + (width - static_cast<int>(text.size())) / 2, y, text, accent);
+	};
+	centered(top, translate(L" Controls ", L" \u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435 "));
+	struct Row { const wchar_t* keys; const wchar_t* action; };
+	const Row rows[] = {
+		{ translate(L"Arrow keys", L"\u0421\u0442\u0440\u0435\u043b\u043a\u0438"), translate(L"Move or attack", L"\u0414\u0432\u0438\u0436\u0435\u043d\u0438\u0435 \u0438\u043b\u0438 \u0430\u0442\u0430\u043a\u0430") },
+		{ translate(L"Shift + arrows", L"Shift + \u0441\u0442\u0440\u0435\u043b\u043a\u0438"), translate(L"Run", L"\u0411\u0435\u0433") },
+		{ L"Numpad 1-4 / 6-9", translate(L"Move, including diagonals", L"\u0414\u0432\u0438\u0436\u0435\u043d\u0438\u0435, \u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u043e \u0434\u0438\u0430\u0433\u043e\u043d\u0430\u043b\u0438") },
+		{ L"Space / Enter", translate(L"Pick up an item or use stairs", L"\u041f\u043e\u0434\u043d\u044f\u0442\u044c \u043f\u0440\u0435\u0434\u043c\u0435\u0442 \u0438\u043b\u0438 \u043f\u0440\u043e\u0439\u0442\u0438 \u043f\u043e \u043b\u0435\u0441\u0442\u043d\u0438\u0446\u0435") },
+		{ L"E / Insert / Num 0", translate(L"Inventory", L"\u0418\u043d\u0432\u0435\u043d\u0442\u0430\u0440\u044c") },
+		{ L"A / D / T", translate(L"Use / drop / throw an item", L"\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c / \u0432\u044b\u0431\u0440\u043e\u0441\u0438\u0442\u044c / \u043c\u0435\u0442\u043d\u0443\u0442\u044c \u043f\u0440\u0435\u0434\u043c\u0435\u0442") },
+		{ L"B", translate(L"Quick throw: bomb", L"\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0431\u0440\u043e\u0441\u043e\u043a \u0431\u043e\u043c\u0431\u044b") },
+		{ L"F", translate(L"Repeat the last weapon throw", L"\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c \u0431\u0440\u043e\u0441\u043e\u043a \u043e\u0440\u0443\u0436\u0438\u044f") },
+		{ L"G / ,", translate(L"Pick up an item", L"\u041f\u043e\u0434\u043d\u044f\u0442\u044c \u043f\u0440\u0435\u0434\u043c\u0435\u0442") },
+		{ L"Z / . / Num 5", translate(L"Wait one turn", L"\u041f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0445\u043e\u0434") },
+		{ L"< / >", translate(L"Go up / down stairs", L"\u041f\u043e\u0434\u043d\u044f\u0442\u044c\u0441\u044f / \u0441\u043f\u0443\u0441\u0442\u0438\u0442\u044c\u0441\u044f \u043f\u043e \u043b\u0435\u0441\u0442\u043d\u0438\u0446\u0435") },
+		{ L"F1 / ?", translate(L"Controls", L"\u0421\u043f\u0440\u0430\u0432\u043a\u0430 \u043f\u043e \u0443\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044e") },
+		{ L"F9", translate(L"Toggle bloom", L"\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0438\u043b\u0438 \u0432\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0441\u0432\u0435\u0447\u0435\u043d\u0438\u0435") },
+		{ L"F11", translate(L"Toggle fullscreen", L"\u041f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u044b\u0439 \u0440\u0435\u0436\u0438\u043c") },
+		{ L"Esc", translate(L"Pause", L"\u041f\u0430\u0443\u0437\u0430") },
+	};
+	int y = top + 2;
+	for (const auto& row : rows)
+	{
+		console->setString(left + 2, y, row.keys, accent);
+		console->setString(left + 22, y++, row.action);
 	}
-
-	// HACK: Colorize 'Z' and 'g'
-	if (page == 0)
-		console->setColor(30, 12, Color::Yellow, Console::TextLayer);
-	else if (page == 1)
-		console->setColor(37, 11, Color::Yellow, Console::TextLayer);
+	centered(top + backRow, translate(L"[ Back ]", L"[ \u041d\u0430\u0437\u0430\u0434 ]"));
 }

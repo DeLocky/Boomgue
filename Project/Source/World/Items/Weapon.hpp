@@ -4,6 +4,7 @@
 
 class Weapon : public Item
 {
+	friend class WorldSave;
 public:
 	enum Type
 	{
@@ -43,6 +44,7 @@ public:
 	static Item::Ptr createWeapon(int which, int hitPlus = 0, int damagePlus = 0);
 	static Item::Ptr createBolt(wchar_t ch, const sf::Color& color, const std::wstring& name, const std::string& damage, int hitPlus, int damagePlus, bool isMissile = false);
 	
+	static bool isAvailable(int which);
 	static int pickOne(Rng& rng);
 
 private:

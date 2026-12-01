@@ -26,6 +26,8 @@ public:
 	void clearStates();
 
 	bool isEmpty() const;
+	bool canSaveProgress() const;
+	bool saveProgress();
 
 private:
 	enum class Action

@@ -1,11 +1,21 @@
 #include "ThrowOrZap.hpp"
+#include "../Game/Bestiary.hpp"
+#include "../Utility/Language.hpp"
 #include "StateStack.hpp"
 #include "../World/World.hpp"
+#include "../Game/Console.hpp"
 #include "../Utility/Utility.hpp"
 
 namespace
 {
 	const sf::Time secondsPerTick = sf::seconds(0.05f);
+	const sf::Time blastSpread = sf::milliseconds(70);
+	const sf::Time blastDuration = sf::milliseconds(230);
+
+	bool admitsBlast(const Level& level, sf::Vector2i cell)
+	{
+		return level.isInBounds(cell) && level.at(cell).passable && level.at(cell).type != Tile::Door;
+	}
 }
 
 ThrowOrZap::ThrowOrZap(Callback callback)
@@ -22,10 +32,10 @@ ThrowOrZap::ThrowOrZap(std::unique_ptr<Item> object, Direction dir)
 
 void ThrowOrZap::handleKeyboard(sf::Keyboard::Key key)
 {
-	if (object)
+	if (object || !blast.empty())
 		return;
 
-	// TODO: Player class¿¡¼­ Å° ¹ÙÀÎµùÀ» ÂüÁ¶ÇÏ¿© »ç¿ëÇÒ °Í
+	// TODO: Player classï¿½ï¿½ï¿½ï¿½ Å° ï¿½ï¿½ï¿½Îµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
 
 	dir = Direction::None;
 
@@ -70,7 +80,6 @@ void ThrowOrZap::handleKeyboard(sf::Keyboard::Key key)
 
 	case sf::Keyboard::End:
 	case sf::Keyboard::Numpad1:
-	case sf::Keyboard::B:
 		dir = Direction::SW;
 		break;
 
@@ -108,8 +117,88 @@ void ThrowOrZap::handleKeyboard(sf::Keyboard::Key key)
 #include "../World/Items/Weapon.hpp"
 #include "../Action/AttackAction.hpp"
 
+
+void ThrowOrZap::startBlast(sf::Vector2i center)
+{
+	auto& level = getLevel();
+	bool openedRoom = false;
+	for (const auto& direction : Direction::Cardinal)
+		openedRoom = level.openSecretRoom(center + sf::Vector2i(direction.x, direction.y)) || openedRoom;
+	if (openedRoom)
+	{
+		getWorld().reloadFov();
+		getWorld().computeFov();
+		message(L"A secret passage opens!", sf::Color(255, 215, 115));
+	}
+
+	smallBlast = object->isSmallBomb();
+	blast.push_back(center);
+	for (int dy = -1; dy <= 1; ++dy)
+		for (int dx = -1; dx <= 1; ++dx)
+		{
+			if ((dx == 0 && dy == 0) || (smallBlast && dx != 0 && dy != 0))
+				continue;
+
+			const auto cell = center + sf::Vector2i(dx, dy);
+			if (!admitsBlast(level, cell))
+				continue;
+
+			// A diagonal cell must have an open path around the corner.
+			if (dx != 0 && dy != 0 && !admitsBlast(level, center + sf::Vector2i(dx, 0))
+				&& !admitsBlast(level, center + sf::Vector2i(0, dy)))
+				continue;
+
+			blast.push_back(cell);
+		}
+
+	object.reset();
+	elapsedTime = sf::Time::Zero;
+	playSound(smallBlast ? SoundID::BombSmall : SoundID::BombLarge);
+	message(L"The bomb explodes!", sf::Color(255, 169, 65));
+}
+
+void ThrowOrZap::finishBlast()
+{
+	auto& world = getWorld();
+	auto& player = world.getPlayerActor();
+	std::vector<Actor*> defeated;
+	for (const auto& cell : blast)
+	{
+		auto* target = getLevel().actorAt(cell);
+		if (!target || target->isDead())
+			continue;
+
+		const int damage = cell == blast.front() ? rollDice(smallBlast ? 2 : 3, 4)
+			: (smallBlast ? 1 : rollDice(1, 4));
+		target->takeDamage(damage);
+		message(L"Blast damage to {0}: {1}.", { *target, std::to_wstring(damage) });
+		if (target->isDead())
+			defeated.push_back(target);
+		else if (target != &player)
+			target->startRun();
+	}
+	for (auto* target : defeated)
+	{
+		if (target == &player || !player.isDead())
+			player.killed(*target);
+		else
+			Bestiary::defeat(target->getChar());
+	}
+
+	stack->popState();
+	world.endPlayerTurn();
+}
+
 void ThrowOrZap::update(sf::Time dt)
 {
+	if (!blast.empty())
+	{
+		elapsedTime += dt;
+		if (elapsedTime >= blastDuration)
+			finishBlast();
+		return;
+	}
+
 	if (!object)
 		return;
 
@@ -120,9 +209,25 @@ void ThrowOrZap::update(sf::Time dt)
 
 	elapsedTime -= secondsPerTick;
 
+	Level& level = getLevel();
+	if (object->isBomb())
+	{
+		const auto position = object->getPosition();
+		const auto next = position + sf::Vector2i(dir.x, dir.y);
+		if (!admitsBlast(level, next))
+			startBlast(position);
+		else
+		{
+			object->move(dir);
+			spark = !spark;
+			if (level.actorAt(next))
+				startBlast(next);
+		}
+		return;
+	}
+
 	object->move(dir);
 
-	Level& level = getLevel();
 	sf::Vector2i pos = object->getPosition();
 
 	// if (!level.at(pos).passable || level.at(pos).type == Tile::Door)
@@ -141,7 +246,7 @@ void ThrowOrZap::update(sf::Time dt)
 			auto left = dir.left45();
 			auto right = dir.right45();
 
-			// TODO: °°Àº groupÀÇ ¾ÆÀÌÅÛÀº °ãÄ§ (epyx rogue)
+			// TODO: ï¿½ï¿½ï¿½ï¿½ groupï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä§ (epyx rogue)
 			
 			if (!level.actorAt(pos + dir) && !level.itemAt(pos + dir))
 				dirs.emplace_back(dir);
@@ -161,7 +266,7 @@ void ThrowOrZap::update(sf::Time dt)
 
 			else
 			{
-				Word theName(L"the " + object->getName(), object->getColor());
+				Word theName(std::wstring(translate(L"the ", L"")) + object->getName(), object->getColor());
 				message(L"{0} vanishes as it hits the ground.", { theName });
 			}
 		}
@@ -170,7 +275,7 @@ void ThrowOrZap::update(sf::Time dt)
 		getWorld().endPlayerTurn();
 	}
 
-	// TODO: ÀûÀÌ ¹® À§¿¡ ÀÖ´Â °æ¿ì?
+	// TODO: ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½?
 
 	else
 	{
@@ -188,12 +293,16 @@ void ThrowOrZap::update(sf::Time dt)
 
 					actor->takeDamage(rollDice(6, 6));
 
-					// TODO: AttackActionÀÇ ÇÔ¼ö¸¦ »ç¿ëÇØ¼­ °ø°Ý, °æÇèÄ¡ È¹µæ µî
+					// TODO: AttackActionï¿½ï¿½ ï¿½Ô¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½Ä¡ È¹ï¿½ï¿½ ï¿½ï¿½
 					// hit_monster() > fight()
 					message(L"{0} hits {1}.", { *object, *actor });
 
 					if (actor->isDead())
+					{
+						if (actor->getType() == Actor::Enemy)
+							Bestiary::defeat(actor->getChar());
 						message(L"{0} killed {1}.", { *object, *actor });
+					}
 				}
 
 				else
@@ -207,7 +316,7 @@ void ThrowOrZap::update(sf::Time dt)
 
 			else
 			{
-				// TODO: È¥¶õ »óÅÂ¿¡¼­ ÅõÃ´, ÁöÆÎÀÌ ÈÖµÎ¸£±â µîÀÇ Ã³¸®¸¦ ¾î¶»°Ô ÇÒ °ÍÀÎÁö
+				// TODO: È¥ï¿½ï¿½ ï¿½ï¿½ï¿½Â¿ï¿½ï¿½ï¿½ ï¿½ï¿½Ã´, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ÖµÎ¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½ï¿½ï¿½ ï¿½î¶»ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 				std::make_unique<AttackAction>(*actor, dir, object.get())->perform(getWorld().getPlayerActor());
 
@@ -235,13 +344,13 @@ void ThrowOrZap::update(sf::Time dt)
 
 					else
 					{
-						Word theName(L"the " + object->getName(), object->getColor());
+						Word theName(std::wstring(translate(L"the ", L"")) + object->getName(), object->getColor());
 						message(L"{0} vanishes as it hits the ground.", { theName });
 					}
 				}
 			}
 
-			// TODO: °üÅë
+			// TODO: ï¿½ï¿½ï¿½ï¿½
 			stack->popState();
 			getWorld().endPlayerTurn();
 		}
@@ -250,6 +359,24 @@ void ThrowOrZap::update(sf::Time dt)
 
 void ThrowOrZap::drawBefore()
 {
+	if (!blast.empty())
+	{
+		const auto count = elapsedTime < blastSpread ? 1 : blast.size();
+		for (std::size_t i = 0; i < count; ++i)
+		{
+			const auto& cell = blast[i];
+			if (getLevel().at(cell).visible)
+				console->setChar(cell.x, cell.y, L'*', i == 0 ? sf::Color(255, 239, 156) : sf::Color(255, 150, 46));
+		}
+	}
 	if (object && getWorld().isVisible(*object))
-		object->draw(*console);
+	{
+		if (object->isSmallBomb() && spark)
+		{
+			const auto position = object->getPosition();
+			console->setChar(position.x, position.y, L'*', sf::Color(255, 189, 71));
+		}
+		else
+			object->draw(*console);
+	}
 }

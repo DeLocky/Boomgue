@@ -6,6 +6,7 @@
 // Random Number Generator
 class Rng
 {
+	friend class WorldSave;
 public:
 	explicit Rng(unsigned int seed = std::random_device()());
 

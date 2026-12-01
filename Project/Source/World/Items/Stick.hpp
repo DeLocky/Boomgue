@@ -4,6 +4,7 @@
 
 class Stick : public Item
 {
+	friend class WorldSave;
 public:
 	enum Type
 	{
@@ -29,6 +30,7 @@ public:
 
 	std::wstring getAName() const override;
 
+	int getCharges() const { return charges; }
 	std::string getDamage() const override;
 	std::string getDamageThrown() const override;
 
@@ -40,6 +42,8 @@ public:
 	void identify() override;
 
 	static void initMaterials(Rng& rng);
+	static unsigned long long knowledge();
+	static void restoreKnowledge(unsigned long long mask);
 	
 	static Item::Ptr createStick(int which, int charges = 0);
 

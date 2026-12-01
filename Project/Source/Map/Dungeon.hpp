@@ -4,6 +4,7 @@
 
 class Dungeon : public MapGenerator
 {
+	friend class WorldSave;
 private:
 	void onGenerate() override;
 
@@ -11,6 +12,8 @@ private:
 
 	void addTreasures(const Room& room);
 
+	void placeSecretRoom();
 	void placeItems();
 	void placeTraps();
+	int noFood = 0;
 };

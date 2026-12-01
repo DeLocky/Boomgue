@@ -1,4 +1,5 @@
 #include "Ring.hpp"
+#include "../../Utility/Language.hpp"
 #include "../World.hpp"
 // #include "../Actor.hpp"
 #include "../../Utility/Rng.hpp"
@@ -70,6 +71,9 @@ std::wstring Ring::getName() const
 {
 	std::wstring name;
 
+	if (isRussian())
+		return L"\u043a\u043e\u043b\u044c\u0446\u043e: " + localize(rings[which].know ? rings[which].name : stones[which].name);
+
 	if (rings[which].know)
 		name = L"ring of " + rings[which].name;
 	else
@@ -82,7 +86,9 @@ std::wstring Ring::getAName() const
 {
 	std::wostringstream oss;
 
-	if (rings[which].know)
+	if (isRussian())
+		oss << getName();
+	else if (rings[which].know)
 		oss << L"a ring of " << rings[which].name;
 	else
 		oss << (isVowel(stones[which].name) ? L"an " : L"a ") << stones[which].name << L" ring";
@@ -199,15 +205,34 @@ void Ring::identify()
 	addFlag(Item::IsKnow);
 }
 
+unsigned long long Ring::knowledge()
+{
+	unsigned long long mask = 0;
+	for (std::size_t i = 0; i < rings.size(); ++i)
+		if (rings[i].know)
+			mask |= 1ULL << i;
+	return mask;
+}
+
+void Ring::restoreKnowledge(unsigned long long mask)
+{
+	for (std::size_t i = 0; i < rings.size(); ++i)
+		rings[i].know = ((mask >> i) & 1ULL) != 0;
+}
+
 void Ring::initStones(Rng& rng)
 {
+	restoreKnowledge(0);
 	/* init.c */
 	// init_stones: Initialize the ring stone setting sceheme for this time
 
+	static const auto originalstones = stones;
+	stones = originalstones;
 	rng.shuffle(stones);
 
+	static const auto baseRings = rings;
 	for (std::size_t i = 0; i < rings.size(); ++i)
-		rings[i].worth += stones[i].value;
+		rings[i].worth = baseRings[i].worth + stones[i].value;
 }
 
 Item::Ptr Ring::createRing(int which, int power)

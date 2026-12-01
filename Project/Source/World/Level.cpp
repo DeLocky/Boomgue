@@ -1,4 +1,5 @@
 #include "Level.hpp"
+#include "../Game/Bestiary.hpp"
 #include "../Graphics/BloomEffect.hpp"
 #include "../Graphics/Color.hpp"
 #include "../Utility/Rng.hpp"
@@ -13,6 +14,7 @@
 #include <algorithm> // find_if, remove_if
 #include <functional> // mem_fn
 #include <cassert>
+#include <cstdlib>
 
 namespace
 {
@@ -26,6 +28,73 @@ namespace
 	};
 
 	const sf::Time secondsPerTick = sf::seconds(0.5f);
+}
+
+bool Level::placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction)
+{
+	if (!isInBounds(entrance) || at(entrance).type != Tile::Wall)
+		return false;
+
+	const sf::Vector2i sideways(-direction.y, direction.x);
+	for (int depth = 1; depth <= 4; ++depth)
+		for (int offset = -3; offset <= 3; ++offset)
+		{
+			const auto cell = entrance + direction * depth + sideways * offset;
+			if (!isInBounds(cell))
+				return false;
+
+			const auto type = at(cell).type;
+			if (type != Tile::Wall && type != Tile::Unused)
+				return false;
+		}
+
+	secretRooms.push_back({ entrance, direction });
+	return true;
+}
+
+bool Level::openSecretRoom(sf::Vector2i entrance)
+{
+	const auto found = std::find_if(secretRooms.begin(), secretRooms.end(),
+		[entrance](const auto& room) { return room.entrance == entrance; });
+	if (found == secretRooms.end())
+		return false;
+
+	const auto direction = found->direction;
+	const sf::Vector2i sideways(-direction.y, direction.x);
+	const auto floorColor = Color::LightGray * sf::Color(100, 100, 100);
+	const auto carveFloor = [this, floorColor](sf::Vector2i cell)
+	{
+		auto& tile = at(cell);
+		tile.type = Tile::Floor;
+		tile.color = floorColor;
+		tile.passable = true;
+		tile.transparent = true;
+	};
+
+	carveFloor(entrance);
+	for (int depth = 1; depth <= 4; ++depth)
+		for (int offset = -3; offset <= 3; ++offset)
+		{
+			const auto cell = entrance + direction * depth + sideways * offset;
+			if (depth < 4 && offset > -3 && offset < 3)
+				carveFloor(cell);
+			else if (at(cell).type == Tile::Unused)
+			{
+				at(cell).type = Tile::Wall;
+				at(cell).color = Color::LightGray;
+			}
+		}
+
+	const auto corner = entrance + direction - sideways * 2;
+	const auto opposite = entrance + direction * 3 + sideways * 2;
+	rooms.emplace_back(std::min(corner.x, opposite.x), std::min(corner.y, opposite.y),
+		std::abs(corner.x - opposite.x) + 1, std::abs(corner.y - opposite.y) + 1);
+
+	auto reward = Item::createGold(25);
+	reward->setPosition(entrance + direction * 2);
+	attach(std::move(reward));
+	secretRooms.erase(found);
+	return true;
 }
 
 Level::Level(Rng& rng, int width, int height)
@@ -342,7 +411,13 @@ void Level::draw(Console& console)
 		if (at(actor->getPosition()).visible)
 		{
 			if (getWorld().isVisible(*actor))
+			{
 				actor->draw(console);
+				if (actor->getType() == Actor::Enemy && !actor->isDead()
+					&& actor->getDisguise() == actor->getChar()
+					&& !getWorld().getPlayerActor().hasFlag(Actor::IsHallucinating))
+					Bestiary::see(actor->getChar());
+			}
 		}
 	}
 }
@@ -373,6 +448,10 @@ void Level::postProcess(Console& console)
 	for (const auto& actor : actors)
 	{
 		if (!at(actor->getPosition()).visible && getWorld().getPlayerActor().hasFlag(Actor::SeeMonster))
+		{
 			console.setChar(actor->getPosition().x, actor->getPosition().y, actor->getChar(), sf::Color::White);
+			if (actor->getType() == Actor::Enemy && !actor->isDead())
+				Bestiary::see(actor->getChar());
+		}
 	}
 }

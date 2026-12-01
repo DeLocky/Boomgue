@@ -74,7 +74,6 @@ void Player::initializeKeys()
 	keyBinding[sf::Keyboard::K]        = Command::MoveUp;
 	keyBinding[sf::Keyboard::J]        = Command::MoveDown;
 	keyBinding[sf::Keyboard::Y]        = Command::MoveLeftUp;
-	keyBinding[sf::Keyboard::B]        = Command::MoveLeftDown;
 	keyBinding[sf::Keyboard::U]        = Command::MoveRightUp;
 	keyBinding[sf::Keyboard::N]        = Command::MoveRightDown;
 	

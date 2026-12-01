@@ -1,4 +1,5 @@
 #include "Weapon.hpp"
+#include "../../Utility/Language.hpp"
 #include "../Actor.hpp"
 #include "../../Graphics/Color.hpp"
 #include "../../Utility/Utility.hpp"
@@ -52,7 +53,7 @@ namespace
 
 std::wstring Weapon::getName() const
 {
-	return weapons[which].name;
+	return localize(weapons[which].name);
 }
 
 std::wstring Weapon::getAName() const
@@ -61,19 +62,19 @@ std::wstring Weapon::getAName() const
 
 	// HACK: The flame, the bolt, ...
 	if (which == Weapon::Flame)
-		return L"the " + weapons[which].name;
+		return std::wstring(translate(L"the ", L"")) + localize(weapons[which].name);
 
 	if (count > 1)
 		oss << count << L" ";
-	else
+	else if (!isRussian())
 		oss << (isVowel(weapons[which].name) ? L"an " : L"a ");
 
 	if (hasFlag(Item::IsKnow))
 		oss << std::showpos << hitPlus << L"," << damagePlus << L" ";
 
-	oss << weapons[which].name;
+	oss << localize(weapons[which].name);
 
-	if (count > 1)
+	if (count > 1 && !isRussian())
 		oss << L"s";
 
 	return oss.str();
@@ -209,7 +210,16 @@ Item::Ptr Weapon::createBolt(wchar_t ch, const sf::Color& color, const std::wstr
 	return bolt;
 }
 
+bool Weapon::isAvailable(int which)
+{
+	return which != Bow && which != Arrow && which != Dart && which != Shuriken;
+}
+
 int Weapon::pickOne(Rng& rng)
 {
-	return Item::pickOne(rng, weapons);
+	int which;
+	do
+		which = Item::pickOne(rng, weapons);
+	while (!isAvailable(which));
+	return which;
 }

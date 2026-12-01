@@ -14,6 +14,7 @@ class Rng;
 
 class Actor : public Entity
 {
+	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<Actor>;
 
@@ -131,6 +132,8 @@ public:
 	void potionHeal(bool extra = false);
 
 	// Used for venus flytrap
+	static int getGripHits();
+	static void setGripHits(int hits);
 	void engulf();
 	void unhold();
 
@@ -163,6 +166,8 @@ public:
 
 	void draw(Console& console) override;
 
+	static const std::vector<int>& getMonsterOrder();
+	static std::wstring getMonsterName(wchar_t glyph);
 	static Actor::Ptr createMonster(Rng& rng, int depth, bool wander);
 	static Actor::Ptr createMonster(int depth, bool wander);
 	static Actor::Ptr createMonster(int type, int depth);
@@ -198,4 +203,5 @@ public:
 
 	// HACK: Used for throw
 	Item* thrownItem = nullptr;
+	Item* thrownBomb = nullptr;
 };

@@ -1,4 +1,5 @@
 #include "Stick.hpp"
+#include "../../Utility/Language.hpp"
 #include "Potion.hpp"
 #include "Weapon.hpp"
 #include "../../World/World.hpp"
@@ -101,7 +102,9 @@ std::wstring Stick::getAName() const
 {
 	std::wostringstream oss;
 
-	if (sticks[which].know)
+	if (isRussian())
+		oss << localize(types[which]) << L": " << localize(sticks[which].know ? sticks[which].name : names[which]);
+	else if (sticks[which].know)
 		oss << L"a " << types[which] << L" of " << sticks[which].name;
 	else
 		oss << (isVowel(names[which]) ? L"an " : L"a ") << names[which] << L" " << types[which];
@@ -167,7 +170,7 @@ bool Stick::use(Actor& actor)
 			{
 				// proom->r_flags &= ~ISDARK;
 				// enter_room(&hero);
-				message(L"the room is lit by a shimmering " + Potion::pickColor(actor, L"blue") + L" light.", Color::White);
+				message(L"the room is lit by a shimmering {0} light.", { Potion::pickColor(actor, L"blue") }, Color::White);
 			}
 
 			else // Corridor
@@ -426,12 +429,32 @@ void Stick::identify()
 	addFlag(Item::IsKnow);
 }
 
+unsigned long long Stick::knowledge()
+{
+	unsigned long long mask = 0;
+	for (std::size_t i = 0; i < sticks.size(); ++i)
+		if (sticks[i].know)
+			mask |= 1ULL << i;
+	return mask;
+}
+
+void Stick::restoreKnowledge(unsigned long long mask)
+{
+	for (std::size_t i = 0; i < sticks.size(); ++i)
+		sticks[i].know = ((mask >> i) & 1ULL) != 0;
+}
+
 void Stick::initMaterials(Rng& rng)
 {
+	restoreKnowledge(0);
 	/* init.c */
 	// init_materials: Initialize the construction materials for wands and staffs
 
+	static const auto originalwood = wood;
+	wood = originalwood;
 	rng.shuffle(wood);
+	static const auto originalmetal = metal;
+	metal = originalmetal;
 	rng.shuffle(metal);
 
 	types.resize(sticks.size());

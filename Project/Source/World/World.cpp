@@ -2,6 +2,8 @@
 #include "ActorPlayer.hpp"
 #include "../Game/Console.hpp"
 #include "../Game/Status.hpp"
+#include "../Game/WorldSave.hpp"
+#include "../Graphics/BloomEffect.hpp"
 #include "../Graphics/Color.hpp"
 #include "../Utility/Utility.hpp"
 #include "../Action/WalkAction.hpp"
@@ -18,14 +20,24 @@
 
 #include <SFML/Window/Event.hpp>
 
-World::World(Console& console)
+World::World(Console& console, int loadSlot)
 	: console(console)
 	, fov(console)
 {
-	GameObject::setWorld(*this);
-	
-	// rng.setSeed(0x0);
+	wanderTime = spread(70);
+	if (loadSlot > 0)
+	{
+		WorldSave::load(loadSlot, *this);
+		GameObject::setWorld(*this);
+		BloomEffect::hallucination = playerActor->hasFlag(Actor::IsHallucinating);
+		reloadFov();
+		computeFov();
+		updateStatus();
+		return;
+	}
 
+	GameObject::setWorld(*this);
+	Actor::setGripHits(0);
 	sf::Vector2i mapSize = console.getSize();
 
 	auto level = std::make_unique<Level>(rng, mapSize.x, mapSize.y);
@@ -47,10 +59,7 @@ World::World(Console& console)
 
 	updateStatus();
 
-	Word you(L"adventurer", Color::White);
 
-	message(L"hello, {0}.  Welcome to the Dungeon of Doom.", { you });
-	message(L"(Press F1 or ? for help.)", Color::DarkGray);
 }
 
 #include "../Action/ItemAction.hpp"
@@ -122,6 +131,9 @@ void World::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Num3:
 		for (int i = 0; i < Weapon::MaxWeapons; ++i)
 		{
+			if (!Weapon::isAvailable(i))
+				continue;
+
 			auto item = Item::createItem(ItemType::Weapon, i);
 			item->identify();
 			item->addFlag(Item::IsFound);
@@ -195,14 +207,13 @@ void World::update(sf::Time dt)
 		if (playerActor->hasFlag(Actor::NoCommand))
 		{
 			const sf::Time secondsPerTick = sf::seconds(0.25f);
-			static sf::Time elapsedTime;
 
-			elapsedTime += dt;
+			commandTime += dt;
 
-			if (elapsedTime >= secondsPerTick)
+			if (commandTime >= secondsPerTick)
 			{
-				// elapsedTime -= secondsPerTick;
-				elapsedTime = sf::Time::Zero;
+				// commandTime -= secondsPerTick;
+				commandTime = sf::Time::Zero;
 				playSound(SoundID::Tick);
 
 				endPlayerTurn();
@@ -313,7 +324,7 @@ void World::descend()
 
 	if (++currentDepth > levels.size())
 	{
-		sf::Vector2i mapSize = console.getSize();
+		const auto mapSize = console.getSize();
 		auto newLevel = std::make_unique<Level>(rng, mapSize.x, mapSize.y);
 		currentLevel = newLevel.get();
 		levels.emplace_back(std::move(newLevel));
@@ -351,7 +362,7 @@ void World::endPlayerTurn()
 {
 	computeFov();
 
-	if (--playerActor->ntimes <= 0)
+	if (!playerActor->isDead() && --playerActor->ntimes <= 0)
 	{
 		playerActor->ntimes = 1;
 		playerActor->updateEffects();
@@ -377,7 +388,6 @@ void World::endPlayerTurn()
 
 	/* monster.c */
 	// wanderer: Create a new wandering monster and aim it at the player
-	static int wanderTime = spread(70);
 
 	if (--wanderTime <= 0)
 	{

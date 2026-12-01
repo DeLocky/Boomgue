@@ -8,6 +8,7 @@ class Actor;
 
 class Trap : public Entity
 {
+	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<Trap>;
 

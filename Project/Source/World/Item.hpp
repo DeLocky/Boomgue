@@ -19,11 +19,14 @@ enum class ItemType
 	Stick,
 	Gold,
 	Amulet,
+	Bomb,
+	SmallBomb,
 	TypeCount,
 };
 
 class Item : public Entity
 {
+	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<Item>;
 
@@ -54,6 +57,8 @@ public:
 	std::wstring getAName() const override;
 
 	ItemType getType() const;
+	bool isBomb() const;
+	bool isSmallBomb() const { return type == ItemType::SmallBomb; }
 
 	bool hasFlag(Flags flag) const;
 	void addFlag(Flags flag);
@@ -93,7 +98,7 @@ public:
 	virtual bool isIdentified() const;
 
 	bool isMagic() const;
-	bool dropCheck(Actor& actor) const;
+	bool dropCheck(Actor& actor, bool unequip = true) const;
 
 	void repaint();
 

@@ -1,4 +1,4 @@
-#include "WindowsHelper.hpp"
+﻿#include "WindowsHelper.hpp"
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -37,4 +37,27 @@ void centerWindow(sf::WindowHandle handle)
 
 	SetWindowLong(hWnd, GWL_STYLE, style & ~WS_POPUP);
 #endif
+}
+
+sf::View fitGameView(sf::Vector2u scene, sf::Vector2u window)
+{
+	const float width = static_cast<float>(scene.x);
+	const float height = static_cast<float>(scene.y);
+	sf::View view(sf::FloatRect(0.f, 0.f, width, height));
+	if (window.x == 0 || window.y == 0)
+		return view;
+
+	const float sceneAspect = width / height;
+	const float windowAspect = static_cast<float>(window.x) / window.y;
+	if (windowAspect > sceneAspect)
+	{
+		const float area = sceneAspect / windowAspect;
+		view.setViewport(sf::FloatRect((1.f - area) / 2.f, 0.f, area, 1.f));
+	}
+	else
+	{
+		const float area = windowAspect / sceneAspect;
+		view.setViewport(sf::FloatRect(0.f, (1.f - area) / 2.f, 1.f, area));
+	}
+	return view;
 }

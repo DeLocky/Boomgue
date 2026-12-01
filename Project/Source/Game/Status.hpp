@@ -34,6 +34,7 @@ public:
 	void setState(const std::wstring& str, const sf::Color& color);
 	void setStats(const Actor& actor);
 	void setDepth(int depth);
+	void clear();
 
 private:
 	void setHp(int hp, int maxHp);
