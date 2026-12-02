@@ -9,6 +9,7 @@
 #include "../World/World.hpp"
 #include "../Graphics/BloomEffect.hpp"
 #include "../Utility/Language.hpp"
+#include "../Graphics/Tiles.hpp"
 
 
 namespace
@@ -93,8 +94,9 @@ Title::Menu Title::getMenu() const
 	case Screen::Settings:
 		return { translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
 			{ translate(L"Language: English", L"\u042f\u0437\u044b\u043a: \u0420\u0443\u0441\u0441\u043a\u0438\u0439"),
+			  tilesEnabled ? translate(L"Textures: on", L"\u0422\u0435\u043a\u0441\u0442\u0443\u0440\u044b: \u0432\u043a\u043b") : translate(L"Textures: off", L"\u0422\u0435\u043a\u0441\u0442\u0443\u0440\u044b: \u0432\u044b\u043a\u043b"),
 			  translate(L"Controls", L"\u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435"),
-			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 3 };
+			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 4 };
 	case Screen::Pause:
 		return { translate(L"Paused", L"\u041f\u0430\u0443\u0437\u0430"), {
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
@@ -132,7 +134,7 @@ void Title::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Escape:
 		if (screen != Screen::Main)
 		{
-			selected = screen == Screen::Settings ? 2 : (screen == Screen::Pause ? 3 : 1);
+			selected = screen == Screen::GameOver ? 1 : 3; // "Back" item
 			activateSelection();
 		}
 		break;
@@ -154,9 +156,12 @@ void Title::activateSelection()
 				getWorld().updateStatus();
 			break;
 		case 1:
-			stack->pushState(std::make_unique<Help>());
+			toggleTiles();
 			break;
 		case 2:
+			stack->pushState(std::make_unique<Help>());
+			break;
+		case 3:
 			screen = settingsReturn;
 			selected = screen == Screen::Main ? 1 : 0;
 			break;

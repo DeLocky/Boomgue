@@ -3,6 +3,7 @@
 #include "../Utility/Language.hpp"
 #include "../States/Title.hpp"
 #include "../Utility/WindowsHelper.hpp"
+#include "../Graphics/Tiles.hpp"
 
 #include <SFML/Window/Event.hpp>
 
@@ -25,6 +26,7 @@ Game::Game()
 	: bloomEffect(resources)
 {
 	loadLanguage();
+	loadTilesSetting();
 	loadResources();
 	brickSound.setBuffer(resources.getSound(SoundID::Tick));
 	brickSound.setVolume(22.f);
