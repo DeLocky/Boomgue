@@ -7,11 +7,13 @@
 #include <vector>
 #include <array>
 #include <string>
+#include <map>
 
 namespace sf
 {
 	class Font;
 	class Glyph;
+	class Texture;
 
 }
 
@@ -23,7 +25,9 @@ public:
 	enum Layer
 	{
 		Background,
+		Ground, // floor, walls, doors (sprites)
 		TextLayer,
+		Sprites, // player, items, traps
 		Foreground,
 		LayerCount
 	};
@@ -33,6 +37,9 @@ public:
 
 	void clear();
 	void clear(Layer layer);
+
+	// Characters from the tileset are drawn as pictures instead of font glyphs
+	void setTileset(const sf::Texture& texture);
 
 	void setChar(int x, int y, wchar_t ch, const sf::Color& color = sf::Color::White);
 	void setString(int x, int y, const std::wstring& str, const sf::Color& color = sf::Color::White);
@@ -47,7 +54,22 @@ public:
 	const sf::Vector2f& getTileSize() const;
 
 private:
+	enum CellTop
+	{
+		NoTop,
+		TopGlyph,
+		TopSprite
+	};
+
 	bool isInBounds(int x, int y) const;
+
+	void setGlyph(int x, int y, wchar_t ch, const sf::Color& color);
+	void setSprite(int x, int y, Layer layer, int index, const sf::Color& color);
+	void clearGround(int x, int y);
+	void hideQuad(int x, int y, Layer layer);
+
+	sf::Uint8 getAlpha(int x, int y, Layer layer) const;
+	void setAlpha(int x, int y, Layer layer, sf::Uint8 alpha);
 
 	void draw(sf::RenderTarget& target, sf::RenderStates states) const override;
 
@@ -62,4 +84,11 @@ private:
 
 	std::array<std::vector<sf::Vertex>, LayerCount> layers;
 	std::array<const sf::Glyph*, 95> ascii;
+
+	const sf::Texture* tileset = nullptr;
+	std::map<wchar_t, int> sprites; // char -> index in tiles.png
+	int groundCount = 0; // first sprites in tiles.png are ground tiles
+
+	std::vector<bool> hasGround;
+	std::vector<CellTop> top;
 };

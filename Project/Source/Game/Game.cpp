@@ -31,6 +31,7 @@ Game::Game()
 	brickSound.setPitch(1.65f);
 
 	console = std::make_unique<Console>(mapSize.x, mapSize.y, resources.getFont(FontID::Console), 20);
+	console->setTileset(resources.getTexture(TextureID::Tiles));
 	sf::Vector2i size = console->getSize();
 	sf::Vector2f tileSize = console->getTileSize();
 
@@ -212,6 +213,8 @@ void Game::loadResources()
 {
 	resources.loadFont(FontID::Console, "Fonts/VT220-mod.ttf");
 	resources.loadFont(FontID::UI, "Fonts/VT220-mod.ttf");
+
+	resources.loadTexture(TextureID::Tiles, "Images/tiles.png");
 
 	// Sound effects from Donnie Russell's Tile Rogue
 	resources.loadSound(SoundID::Armor, "Sound/armor.wav");

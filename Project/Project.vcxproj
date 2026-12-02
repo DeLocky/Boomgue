@@ -263,6 +263,7 @@
     <None Include="Source\Utility\Rng.inl" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Images\tiles.png" />
     <Image Include="Images\title.png" />
   </ItemGroup>
   <ItemGroup>

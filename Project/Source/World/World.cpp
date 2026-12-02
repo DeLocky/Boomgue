@@ -233,8 +233,8 @@ void World::draw()
 		int size = 3 - playerActor->getEffectDuration(Actor::NoCommand) % 4;
 
 		// StatusWidth 20
-		for (int i = 0; i < size; ++i)
-			console.setChar(21 + i, console.getSize().y - 1, 0x00b7, sf::Color::White);
+		// setString, so the dots are not drawn as floor tiles
+		console.setString(21, console.getSize().y - 1, std::wstring(size, 0x00b7), sf::Color::White);
 	}
 }
 

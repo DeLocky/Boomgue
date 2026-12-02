@@ -345,6 +345,9 @@
     <None Include="Shaders\GuassianBlur.frag" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="Images\tiles.png">
+      <Filter>Файлы ресурсов</Filter>
+    </Image>
     <Image Include="Images\title.png">
       <Filter>Файлы ресурсов</Filter>
     </Image>
