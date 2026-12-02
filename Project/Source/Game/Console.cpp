@@ -1,4 +1,5 @@
 #include "Console.hpp"
+#include "../Graphics/Tiles.hpp"
 
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -100,7 +101,7 @@ void Console::setChar(int x, int y, wchar_t ch, const sf::Color& color)
 	const int cell = x + y * size.x;
 	auto found = sprites.find(ch);
 
-	if (tileset && found != sprites.end())
+	if (tileset && tilesEnabled && found != sprites.end())
 	{
 		if (found->second < groundCount)
 		{
