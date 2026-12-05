@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Effect.hpp"
 #include "Entity.hpp"
@@ -67,6 +67,13 @@ public:
 
 		NoMove			= 1 << 19,	// Number of turns held in place
 		NoCommand		= 1 << 20,	// Number of turns asleep
+		IsImmobilized	= 1 << 21,
+		IsHarmlessSnake	= 1 << 22,
+		IsFleeingSnake	= 1 << 23,
+		SnakeEscapeRolled = 1 << 24,
+		SnakeEscapeReady = 1 << 25,
+		SkipTurnAfterWake = 1 << 26,
+		CentaurMelee = 1 << 27,
 	};
 
 	struct Stats
@@ -106,6 +113,7 @@ public:
 	int getMaxHp() const;
 	int getStr() const;
 	int getMaxStr() const;
+	int getSpeed() const;
 	virtual int getArmor() const;
 	std::string getDamage() const;
 
@@ -114,6 +122,8 @@ public:
 	void lowerLevel();
 
 	virtual void takeDamage(int points);
+	bool isAsleep() const;
+	void wakeFromNoise();
 	void restoreHp(int points);
 	void changeMaxHp(int points);
 
@@ -169,6 +179,20 @@ public:
 
 	static const std::vector<int>& getMonsterOrder();
 	static std::wstring getMonsterName(wchar_t glyph);
+	static const wchar_t* harmlessSnakeName();
+	void makeHarmlessSnake();
+	bool evadePlayerAttack();
+	void updateHarmlessSnakeRecovery();
+	static Stats getMonsterStats(wchar_t glyph, int depth);
+	struct DamageRoll
+	{
+		int dice, sides, bonus;
+		int roll() const;
+		int minimum() const { return dice + bonus; }
+		int maximum() const { return dice * sides + bonus; }
+	};
+	static constexpr DamageRoll centaurArrow{1, 6, 4};
+	static constexpr DamageRoll unicornCharge{2, 6, 23};
 	static Actor::Ptr createMonster(Rng& rng, int depth, bool wander);
 	static Actor::Ptr createMonster(int depth, bool wander);
 	static Actor::Ptr createMonster(int type, int depth);
@@ -176,6 +200,7 @@ public:
 	std::wstring chooseStr(const std::wstring& str1, const std::wstring& str2);
 
 protected:
+	void frightenHarmlessSnake();
 	Type type;
 	// int turn;			// If slowed, is it a turn to move
 	wchar_t disguise;	// What mimic looks like
@@ -192,6 +217,16 @@ public:
 	sf::Vector2i destination = sf::Vector2i(-1, -1);
 	Direction lastDir;
 	int turnsWaited = 0;
+
+	// The intent survives between turns and across a saved game.
+	sf::Vector2i aiHome{-1, -1};
+	sf::Vector2i aiTarget{-1, -1};
+	int aiPhase = 0;
+	int aiDelay = 0;
+	int centaurArrows = 3;
+	unsigned int centaurMoves = 0;
+	static constexpr int reedSnakeSleepTurns = 10;
+	int reedSnakeTurnsAsleep = 0;
 
 	int purse = 0; // How much gold he has
 

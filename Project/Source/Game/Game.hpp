@@ -10,7 +10,7 @@
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 
-class Game
+class Game : private GameObject
 {
 public:
 	Game();

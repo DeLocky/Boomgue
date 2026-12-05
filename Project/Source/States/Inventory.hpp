@@ -6,6 +6,7 @@
 
 class Actor;
 class Item;
+enum class ItemType;
 
 class Inventory : public State
 {
@@ -25,6 +26,7 @@ public:
 
 public:
 	Inventory(Actor& actor, Mode mode = Normal);
+	static const wchar_t* itemMechanic(ItemType type, int which);
 
 	void handleKeyboard(sf::Keyboard::Key key) override;
 	void update(sf::Time dt) override;
@@ -33,6 +35,7 @@ public:
 
 private:
 	bool isClassic() const;
+	void refreshItems();
 	void drawItemStats(const Item& item, int left, int top);
 
 	bool useEquipment();

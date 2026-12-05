@@ -1,4 +1,4 @@
-﻿#include "Potion.hpp"
+#include "Potion.hpp"
 #include "../../Utility/Language.hpp"
 #include "Ring.hpp"
 #include "../../World/World.hpp"
@@ -64,6 +64,11 @@ namespace
 	const int HuhDuration = 20;
 	const int SeeDuration = 850;
 	const int HealTime = 30;
+}
+
+std::wstring Potion::knownName(int which)
+{
+	return std::wstring(translate(L"Potion of ", L"Зелье: ")) + localize(potions[which].name);
 }
 
 std::wstring Potion::getAName() const

@@ -2,8 +2,8 @@
 
 /*
 TODO:
-	Confuse: confuse ╩Себюг ╦С╫╨ем╟║ ╢ы╦╔ ╦С╫╨ем╦╕ ╟Ь╟щго╢баЖ ев╫╨ф╝
-	Protect: ╬фюлеш©║ ╟и╦╟ юЗаж╦╕ гьа╕граЖюг ©╘╨н (©ю╦╝аЖЁн©║╪╜╢б x)
+	Confuse: confuse О©╫О©╫О©╫О©╫О©╫О©╫ О©╫О©╫О©╫м╟О©╫ О©╫ы╦О©╫ О©╫О©╫О©╫м╦О©╫ О©╫О©╫О©╫О©╫О©╫о╢О©╫О©╫О©╫ О©╫в╫О©╫ф╝
+	Protect: О©╫О©╫О©╫О©╫О©╫ш©О©╫ О©╫и╦О©╫ О©╫О©╫О©╫ж╦О©╫ О©╫О©╫О©╫О©╫О©╫О©╫О©╫О©╫О©╫О©╫ О©╫О©╫О©╫О©╫ (О©╫О©╫О©╫О©╫О©╫О©╫О©╫н©О©╫О©╫О©╫О©╫О©╫ x)
 */
 
 #include "../Item.hpp"
@@ -18,7 +18,7 @@ public:
 		Hold,
 		Sleep,
 		EnchantArmor,
-		IdPotion, // TODO: ID ╫╨е╘╥яю╩ гоЁ╙╥н
+		IdPotion, // TODO: ID О©╫О©╫е╘О©╫О©╫О©╫О©╫ О©╫оЁО©╫О©╫О©╫
 		IdScroll,
 		IdWeapon,
 		IdArmor,
@@ -36,6 +36,7 @@ public:
 
 public:
 	using Item::Item;
+	static std::wstring knownName(int which);
 
 	std::wstring getAName() const override;
 

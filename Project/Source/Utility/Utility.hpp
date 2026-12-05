@@ -2,7 +2,22 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <random>
 #include <string>
+
+class ScopedRandomState
+{
+public:
+	ScopedRandomState();
+	explicit ScopedRandomState(std::mt19937& stream);
+	static std::mt19937 snapshot();
+	~ScopedRandomState();
+	ScopedRandomState(const ScopedRandomState&) = delete;
+	ScopedRandomState& operator=(const ScopedRandomState&) = delete;
+private:
+	std::mt19937 saved;
+	std::mt19937* stream = nullptr;
+};
 
 int randomInt(int exclusiveMax); // [0, max)
 int randomInt(int min, int inclusiveMax); // [min, max]

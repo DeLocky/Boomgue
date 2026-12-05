@@ -9,6 +9,7 @@
 namespace
 {
 	const int FovAlpha = 225; // 230 > 225
+	constexpr sf::Uint8 exploredAlpha = 72;
 }
 
 Fov::Fov(Console& console)
@@ -107,7 +108,9 @@ void Fov::draw()
 	for (int y = 0; y < map->height; ++y)
 		for (int x = 0; x < map->width; ++x)
 		{
-			sf::Uint8 alpha = 255 - fetch(x, y)->color.a;
+			const auto& tile = map->at(x, y);
+			const sf::Uint8 alpha = tile.visible ? 255 - fetch(x, y)->color.a
+				: (tile.explored ? exploredAlpha : 0);
 			console.setColorA(x, y, alpha);
 		}
 }

@@ -1,4 +1,4 @@
-﻿#include "GameObject.hpp"
+#include "GameObject.hpp"
 #include "../World/World.hpp"
 #include "../States/StateStack.hpp"
 
@@ -19,6 +19,11 @@ namespace
 void GameObject::setWorld(World& world)
 {
 	::world = &world;
+}
+
+void GameObject::clearWorld()
+{
+	::world = nullptr;
 }
 
 void GameObject::setStatus(Status& status)
@@ -71,9 +76,9 @@ void GameObject::ascend()
 	world->ascend();
 }
 
-void GameObject::descend()
+bool GameObject::descend()
 {
-	world->descend();
+	return world->descend();
 }
 
 void GameObject::teleport(Actor& actor)

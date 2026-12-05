@@ -1,4 +1,4 @@
-#include "Trap.hpp"
+﻿#include "Trap.hpp"
 #include "../Utility/Language.hpp"
 #include "Actor.hpp"
 #include "../Graphics/Color.hpp"
@@ -59,8 +59,8 @@ void Trap::beTrapped(Actor& actor)
 	{
 	case Trap::Door:
 		message(L"you fell into a trap!", Color::White);
-		descend();
-		teleport(actor);
+		if (descend())
+			teleport(actor);
 		break;
 
 	case Trap::Arrow:

@@ -1,6 +1,7 @@
-﻿#include "Status.hpp"
+#include "Status.hpp"
 #include "../Utility/Language.hpp"
-#include "../World/Actor.hpp"
+#include "../World/ActorPlayer.hpp"
+#include "../World/Level.hpp"
 #include "../Graphics/Color.hpp"
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -41,11 +42,15 @@ void Status::setState(const std::wstring& str, const sf::Color& color)
 	hunger.setFillColor(color);
 }
 
-void Status::setStats(const Actor& actor)
+void Status::setStats(const ActorPlayer& actor, bool damageFreeTest)
 {
 	setHp(actor.getHp(), actor.getMaxHp());
 	setStr(actor.getStr(), actor.getMaxStr(), actor.getArmor());
-	setExp(actor.getLevel(), actor.getExp());
+	setValue(Noise, translate(L"Noise", L"\u0428\u0443\u043c"), std::to_wstring(actor.getNoise()));
+	setValue(Speed, translate(L"Speed", L"\u0421\u043a\u043e\u0440\u043e\u0441\u0442\u044c"), std::to_wstring(actor.getSpeed()));
+	setExp(damageFreeTest ? 1 : actor.getLevel(), damageFreeTest ? 0 : actor.getExp());
+	if (damageFreeTest)
+		setValue(Level, translate(L"Level", L"Уровень"), L"-1");
 	active = true;
 
 	effects.clear();
@@ -56,6 +61,7 @@ void Status::setStats(const Actor& actor)
 	};
 	add(Actor::NoCommand, L"Unable to act", L"\u0411\u0435\u0437\u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435");
 	add(Actor::NoMove, L"Trapped", L"\u0412 \u043b\u043e\u0432\u0443\u0448\u043a\u0435");
+	add(Actor::IsImmobilized, L"Immobilized", L"Обездвиживание");
 	add(Actor::IsHeld, L"Held", L"\u0423\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u0435");
 	add(Actor::IsConfused, L"Confused", L"\u0417\u0430\u043c\u0435\u0448\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e");
 	add(Actor::IsBlind, L"Blind", L"\u0421\u043b\u0435\u043f\u043e\u0442\u0430");
@@ -95,7 +101,7 @@ void Status::setHp(int hp, int maxHp, bool natural)
 	if (!active)
 	{
 		visibleHp = hpTrail = progress;
-		damagePulse = lowHealthPhase = 0.f;
+		damagePulse = damageHold = lowHealthPhase = 0.f;
 		healFlash = shakeTime = previewTime = 0.f;
 	}
 	else if (hp < lastHp)
@@ -103,10 +109,10 @@ void Status::setHp(int hp, int maxHp, bool natural)
 		hpTrail = std::max(hpTrail, visibleHp);
 		visibleHp = progress;
 		healFlash = previewTime = 0.f;
-		shakeTime = 0.22f;
-		shakeAmplitude = 3.5f;
+		shakeTime = 0.f;
 		hitStrength = std::clamp(static_cast<float>(lastHp - hp) / std::max(1, maxHp), 0.f, 1.f);
 		damagePulse = 1.f;
+		damageHold = 0.16f;
 	}
 	else if (hp > lastHp)
 	{
@@ -176,7 +182,9 @@ bool Status::update(sf::Time dt)
 		return false;
 
 	const float seconds = dt.asSeconds();
-	damagePulse = std::max(0.f, damagePulse - seconds / 0.45f);
+	const float fadeTime = std::max(0.f, seconds - damageHold);
+	damageHold = std::max(0.f, damageHold - seconds);
+	damagePulse = std::max(0.f, damagePulse - fadeTime / 0.45f);
 	lowHealthPhase = std::fmod(lowHealthPhase + seconds, 1.6f);
 	const float decay = std::exp(-4.f * seconds);
 	// Keep the final pixels moving when the exponential tail becomes very slow.
@@ -343,22 +351,27 @@ void Status::drawUpgradeHint(sf::RenderTarget& target, int points, const std::ws
 	target.draw(hint);
 }
 
-void Status::drawDescent(sf::RenderTarget& target, int depth) const
+void Status::drawBiome(sf::RenderTarget& target, int depth) const
 {
 	const auto scene = target.getView().getSize();
 	const float centerX = scene.x / 2.f;
 	const float centerY = scene.y * 0.34f;
 
 	const auto& font = *texts[Level].getFont();
-	const bool milestone = depth > 0 && depth % 5 == 0;
-	const auto* title = milestone ? translate(L"DARKNESS BREATHES BEHIND YOU", L"ТЬМА ДЫШИТ ЗА СПИНОЙ")
-		: translate(L"THE DARKNESS DEEPENS", L"\u0422\u042c\u041c\u0410 \u0421\u0422\u0410\u041d\u041e\u0412\u0418\u0422\u0421\u042f \u0413\u0423\u0429\u0415");
-	sf::Text headline(title, font, milestone ? 44 : 48);
+	static constexpr const wchar_t* names[][2] = {
+		{L"SLATE VAULTS", L"СЛАНЦЕВЫЕ СВОДЫ"},
+		{L"COPPER DRAINS", L"МЕДНЫЕ СТОКИ"},
+		{L"ASHEN ADITS", L"ПЕПЕЛЬНЫЕ ШТОЛЬНИ"},
+		{L"TWILIGHT CHASM", L"СУМЕРЕЧНЫЙ ПРОВАЛ"},
+		{L"BONE ABYSS", L"КОСТЯНАЯ БЕЗДНА"},
+	};
+	const auto& name = names[Level::biomeIndex(depth)];
+	sf::Text headline(translate(name[0], name[1]), font, 48);
 	sf::Text floor(translate(L"Floor ", L"\u042d\u0442\u0430\u0436 ") + std::to_wstring(depth), font, 20);
 	headline.setStyle(sf::Text::Bold);
 	headline.setOutlineColor(sf::Color::Black);
 	headline.setOutlineThickness(3.f);
-	headline.setFillColor(milestone ? sf::Color(244, 154, 127) : sf::Color(245, 204, 139));
+	headline.setFillColor(sf::Color(245, 204, 139));
 	floor.setOutlineColor(sf::Color::Black);
 	floor.setOutlineThickness(2.f);
 	const auto drawCentered = [&](sf::Text& line, float y)

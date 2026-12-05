@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -162,7 +162,6 @@
     <ClCompile Include="Source\Game\Status.cpp" />
     <ClCompile Include="Source\Graphics\BloomEffect.cpp" />
     <ClCompile Include="Source\Graphics\PostEffect.cpp" />
-    <ClCompile Include="Source\Graphics\Tiles.cpp" />
     <ClCompile Include="Source\Map\Dungeon.cpp" />
     <ClCompile Include="Source\Map\Map.cpp" />
     <ClCompile Include="Source\Map\MapGenerator.cpp" />
@@ -219,7 +218,6 @@
     <ClInclude Include="Source\Game\Status.hpp" />
     <ClInclude Include="Source\Graphics\BloomEffect.hpp" />
     <ClInclude Include="Source\Graphics\PostEffect.hpp" />
-    <ClInclude Include="Source\Graphics\Tiles.hpp" />
     <ClInclude Include="Source\Map\Dungeon.hpp" />
     <ClInclude Include="Source\Map\Map.hpp" />
     <ClInclude Include="Source\Map\MapGenerator.hpp" />
@@ -265,7 +263,6 @@
     <None Include="Source\Utility\Rng.inl" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Images\tiles.png" />
     <Image Include="Images\title.png" />
   </ItemGroup>
   <ItemGroup>
@@ -273,6 +270,7 @@
     <Media Include="Sound\bell.wav" />
     <Media Include="Sound\confusion.wav" />
     <Media Include="Sound\eat.wav" />
+    <Media Include="Sound\hunger.wav" />
     <Media Include="Sound\experience.wav" />
     <Media Include="Sound\fire.wav" />
     <Media Include="Sound\found.wav" />

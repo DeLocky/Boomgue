@@ -1,8 +1,7 @@
-#pragma once
+﻿#pragma once
 
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Shader.hpp>
-#include <SFML/Graphics/Texture.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
 
 #include <unordered_map>
@@ -12,11 +11,6 @@ enum class FontID
 {
 	Console,
 	UI
-};
-
-enum class TextureID
-{
-	Tiles
 };
 
 enum class ShaderID
@@ -39,6 +33,7 @@ enum class SoundID
 	BombLarge,
 	Confusion,
 	Eat,
+	Hunger,
 	Experience,
 	Fire,
 	Found, // TODO: Search
@@ -64,9 +59,6 @@ class ResourceManager
 public:
 	void loadFont(FontID id, const std::string& filename);
 	sf::Font& getFont(FontID id);
-
-	void loadTexture(TextureID id, const std::string& filename);
-	sf::Texture& getTexture(TextureID id);
 	
 	void loadShader(ShaderID id, const std::string& vertexShader, const std::string& fragmentShader);
 	sf::Shader& getShader(ShaderID id);
@@ -76,7 +68,6 @@ public:
 
 private:
 	std::unordered_map<FontID, std::unique_ptr<sf::Font>> fonts;
-	std::unordered_map<TextureID, std::unique_ptr<sf::Texture>> textures;
 	std::unordered_map<ShaderID, std::unique_ptr<sf::Shader>> shaders;
 	std::unordered_map<SoundID, std::unique_ptr<sf::SoundBuffer>> sounds;
 };

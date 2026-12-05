@@ -1,4 +1,4 @@
-﻿#include "Level.hpp"
+#include "Level.hpp"
 #include "Items/Weapon.hpp"
 #include "Items/Armor.hpp"
 #include "../Game/Bestiary.hpp"
@@ -32,17 +32,37 @@ namespace
 	const sf::Time secondsPerTick = sf::seconds(0.5f);
 }
 
+int Level::biomeIndex(int depth)
+{
+	return std::clamp((depth - 1) / 5, 0, 4);
+}
+
+sf::IntRect Level::roomArea() const
+{
+	// On larger maps reserve terrain for the camera and future scenery.
+	const int horizontalMargin = std::clamp((width - 108) / 2, 10, 30);
+	const int verticalMargin = std::clamp((height - 32) / 2, 7, 12);
+	return {horizontalMargin, verticalMargin, width - 2 * horizontalMargin, height - 2 * verticalMargin};
+}
+
 bool Level::placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction)
 {
 	if (!isInBounds(entrance) || at(entrance).type != Tile::Wall)
 		return false;
 
 	const sf::Vector2i sideways(-direction.y, direction.x);
+	const auto area = roomArea();
+	for (const auto& neighbor : {entrance + sideways, entrance - sideways})
+		if (!isInBounds(neighbor) || (at(neighbor).type != Tile::Wall && at(neighbor).type != Tile::Unused))
+			return false;
 	for (int depth = 1; depth <= 4; ++depth)
 		for (int offset = -3; offset <= 3; ++offset)
 		{
 			const auto cell = entrance + direction * depth + sideways * offset;
 			if (!isInBounds(cell))
+				return false;
+
+			if (depth < 4 && std::abs(offset) < 3 && !area.contains(cell))
 				return false;
 
 			const auto type = at(cell).type;
@@ -145,9 +165,22 @@ Level::Level(Rng& rng, int width, int height)
 
 void Level::attach(Actor::Ptr actor)
 {
+	if (actor->getType() == Actor::Enemy && actor->getChar() == L'K' && !isInBounds(actor->aiHome))
+	{
+		actor->aiHome = actor->getPosition();
+		const auto* item = itemAt(actor->aiHome);
+		if (!item || !item->isSame(ItemType::Food, Item::kestrelEgg))
+		{
+			auto egg = Item::createItem(ItemType::Food, Item::kestrelEgg);
+			auto clutchRng = rng;
+			egg->setCount(1 + (clutchRng.getInt(3) + actor->aiHome.x + actor->aiHome.y) % 3);
+			egg->setPosition(actor->aiHome);
+			attach(std::move(egg));
+		}
+	}
 	// REMOVE: static �Լ��� createMonster �Լ��� ����ؼ� �̰����� �ӽ÷� ó��
 	if (actor->getType() == Actor::Enemy && getWorld().getPlayerActor().hasRing(Ring::Aggravate))
-		actor->startRun();
+		actor->wakeFromNoise();
 
 	actors.emplace_back(std::move(actor));
 }
@@ -529,7 +562,7 @@ void Level::draw(Console& console)
 	const int depth = getWorld().getDepth();
 	if (depth > 0 && !BloomEffect::hallucination)
 	{
-		const auto& palette = palettes[std::min((depth - 1) / 5, 4)];
+		const auto& palette = palettes[biomeIndex(depth)];
 		for (int y = 0; y < height; ++y)
 			for (int x = 0; x < width; ++x)
 			{
@@ -537,7 +570,10 @@ void Level::draw(Console& console)
 				auto color = tile.color;
 				if (tile.type == Tile::Wall)
 					color = palette.wall;
-				else if (tile.type == Tile::Floor || tile.type == Tile::Corridor)
+				else if (tile.type == Tile::Corridor)
+					color = sf::Color((palette.wall.r + palette.floor.r) / 2,
+						(palette.wall.g + palette.floor.g) / 2, (palette.wall.b + palette.floor.b) / 2);
+				else if (tile.type == Tile::Floor)
 					color = palette.floor;
 				console.setChar(x, y, tile.type, color);
 			}
@@ -569,7 +605,7 @@ void Level::draw(Console& console)
 				actor->draw(console);
 				if (actor->getType() == Actor::Enemy && !actor->isDead()
 					&& actor->getDisguise() == actor->getChar()
-					&& !getWorld().getPlayerActor().hasFlag(Actor::IsHallucinating))
+					&& !getWorld().getPlayerActor().hasFlag(Actor::IsHallucinating) && !getWorld().isCombatTest())
 					Bestiary::see(actor->getChar());
 			}
 		}
@@ -617,7 +653,8 @@ void Level::postProcess(Console& console)
 		{
 			console.setChar(actor->getPosition().x, actor->getPosition().y, actor->getChar(), sf::Color::White);
 			if (actor->getType() == Actor::Enemy && !actor->isDead())
-				Bestiary::see(actor->getChar());
+				if (!getWorld().isCombatTest())
+					Bestiary::see(actor->getChar());
 		}
 	}
 }

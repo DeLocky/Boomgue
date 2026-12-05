@@ -175,11 +175,11 @@ void ThrowOrZap::finishBlast()
 	for (const auto& cell : blast)
 	{
 		auto* target = getLevel().actorAt(cell);
-		if (!target || target->isDead())
+		if (!target || target->isDead() || target->evadePlayerAttack())
 			continue;
 
-		const int damage = cell == blast.front() ? rollDice(smallBlast ? 2 : 3, 4)
-			: (smallBlast ? 1 : rollDice(1, 4));
+		const int damage = world.testPlayerDamage(cell == blast.front() ? rollDice(smallBlast ? 2 : 3, 4)
+			: (smallBlast ? 1 : rollDice(1, 4)));
 		target->takeDamage(damage);
 		message(L"Blast damage to {0}: {1}.", { *target, std::to_wstring(damage) });
 		if (target->isDead())
@@ -241,7 +241,7 @@ void ThrowOrZap::update(sf::Time dt)
 	sf::Vector2i pos = object->getPosition();
 
 	// if (!level.at(pos).passable || level.at(pos).type == Tile::Door)
-	if (level.at(pos).type != Tile::Floor)
+	if (!level.at(pos).isGround())
 	{
 		if (object->isSame(ItemType::Weapon, Weapon::Flame))
 			message(L"{0} vanishes with a puff of smoke.", { *object });
@@ -261,10 +261,10 @@ void ThrowOrZap::update(sf::Time dt)
 			if (!level.actorAt(pos + dir) && !level.itemAt(pos + dir))
 				dirs.emplace_back(dir);
 
-			if (level.at(pos + left).type == Tile::Floor && !level.itemAt(pos + left))
+			if (level.at(pos + left).isGround() && !level.itemAt(pos + left))
 				dirs.emplace_back(left);
 
-			if (level.at(pos + right).type == Tile::Floor && !level.itemAt(pos + right))
+			if (level.at(pos + right).isGround() && !level.itemAt(pos + right))
 				dirs.emplace_back(right);
 
 			if (!dirs.empty())
@@ -295,13 +295,12 @@ void ThrowOrZap::update(sf::Time dt)
 		{
 			if (object->isSame(ItemType::Weapon, Weapon::Flame))
 			{
-				if (!actor->throwCheck(Actor::Magic))
+				const bool evaded = actor->evadePlayerAttack();
+				if (!evaded && (actor->hasFlag(Actor::IsHarmlessSnake) || !actor->throwCheck(Actor::Magic)))
 				{
-					// REMOVE:
+					actor->takeDamage(getWorld().testPlayerDamage(rollDice(6, 6)));
 					if (actor->getType() != Actor::Hero)
 						actor->startRun();
-
-					actor->takeDamage(rollDice(6, 6));
 
 					// TODO: AttackAction�� �Լ��� ����ؼ� ����, ����ġ ȹ�� ��
 					// hit_monster() > fight()
@@ -315,7 +314,7 @@ void ThrowOrZap::update(sf::Time dt)
 					}
 				}
 
-				else
+				else if (!evaded)
 				{
 					if (actor->getType() != Actor::Hero)
 						actor->startRun();
@@ -341,7 +340,7 @@ void ThrowOrZap::update(sf::Time dt)
 						{
 							Direction dir(dx, dy);
 
-							if (level.at(pos + dir).type == Tile::Floor && !level.itemAt(pos + dir))
+							if (level.at(pos + dir).isGround() && !level.itemAt(pos + dir))
 								dirs.emplace_back(dir);
 						}
 
@@ -369,6 +368,7 @@ void ThrowOrZap::update(sf::Time dt)
 
 void ThrowOrZap::drawBefore()
 {
+	auto& scene = getWorld().getMapConsole();
 	if (!blast.empty())
 	{
 		const auto count = elapsedTime < blastSpread ? 1 : blast.size();
@@ -376,7 +376,7 @@ void ThrowOrZap::drawBefore()
 		{
 			const auto& cell = blast[i];
 			if (getLevel().at(cell).visible)
-				console->setChar(cell.x, cell.y, L'*', i == 0 ? sf::Color(255, 239, 156) : sf::Color(255, 150, 46));
+				scene.setChar(cell.x, cell.y, L'*', i == 0 ? sf::Color(255, 239, 156) : sf::Color(255, 150, 46));
 		}
 	}
 	if (object && getWorld().isVisible(*object))
@@ -384,9 +384,9 @@ void ThrowOrZap::drawBefore()
 		if (object->isSmallBomb() && spark)
 		{
 			const auto position = object->getPosition();
-			console->setChar(position.x, position.y, L'*', sf::Color(255, 189, 71));
+			scene.setChar(position.x, position.y, L'*', sf::Color(255, 189, 71));
 		}
 		else
-			object->draw(*console);
+			object->draw(scene);
 	}
 }

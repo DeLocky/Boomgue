@@ -1,4 +1,4 @@
-﻿#include "ActorPlayer.hpp"
+#include "ActorPlayer.hpp"
 #include "World.hpp"
 #include "../Game/Status.hpp"
 #include "../Graphics/Color.hpp"
@@ -15,6 +15,16 @@
 
 #include <iostream>
 #include <algorithm> // min, max
+
+int ActorPlayer::getNoise() const
+{
+	if (hasRing(Ring::Stealth))
+		return 0;
+	if (hasFlag(Actor::IsLevitating))
+		return 2;
+	constexpr int baseNoise = 6;
+	return baseNoise + (getEquipment(Actor::Armor) ? 1 : 0);
+}
 
 namespace
 {
@@ -39,6 +49,14 @@ void ActorPlayer::takeDamage(int points)
 	running = false;
 	quiet = 0;
 
+	auto& world = getWorld();
+	if (points > 0)
+		world.animateHeroDamage();
+	if (world.isCombatTest())
+	{
+		world.recordTestDamage(points);
+		points = std::min(points, getHp() - 1);
+	}
 	Actor::takeDamage(points);
 }
 
@@ -81,39 +99,19 @@ bool ActorPlayer::isRunning() const
 
 void ActorPlayer::run()
 {
-	auto action = std::make_unique<RunAction>(lastDir);
-
-	if (action->perform(*this))
+	if (!RunAction(lastDir).perform(*this))
 	{
-		getWorld().endPlayerTurn();
-
-		// Stop if you notice a monster
-		Level& level = getWorld().getLevel();
-		sf::Vector2i pos = getPosition();
-		int range = static_cast<int>(getWorld().getFovRange());
-
-		int left = std::max(0, pos.x - range);
-		int top = std::max(0, pos.y - range);
-		int right = std::min(level.width - 1, pos.x + range);
-		int bottom = std::min(level.height - 1, pos.y + range);
-
-		// TODO: Reduce actorAt calls
-		for (int y = top; y <= bottom; ++y)
-			for (int x = left; x <= right; ++x)
-			{
-				if (x == pos.x && y == pos.y)
-					continue;
-
-				if (level.at(x, y).visible && level.actorAt({ x, y }))
-				{
-					running = false;
-					return;
-				}
-			}
+		running = false;
+		return;
 	}
 
-	else
-		running = false;
+	auto& world = getWorld();
+	world.endPlayerTurn();
+	world.getLevel().foreachActors([&](const Actor& actor)
+	{
+		if (running && actor.getType() == Actor::Enemy && !actor.isDead() && world.isVisible(actor))
+			running = false;
+	});
 }
 
 void ActorPlayer::revive()
@@ -174,8 +172,11 @@ void ActorPlayer::digest()
 							  L"you are starting to get hungry."), Color::White);
 	}
 
-	if (getHungryState() != oldState)
+	const auto newState = getHungryState();
+	if (newState != oldState)
 	{
+		if (oldState.empty() && newState == L"Hungry")
+			playSound(SoundID::Hunger);
 		removeFlag(Actor::IsRunning);
 		running = false;
 	}

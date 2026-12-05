@@ -22,6 +22,7 @@ public:
 public:
 	using Item::Item;
 
+	static std::wstring knownName(int which);
 	std::wstring getName() const override;
 	std::wstring getAName() const override;
 

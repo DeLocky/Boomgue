@@ -21,8 +21,11 @@ public:
 	virtual ~State() = default;
 
 	virtual void handleKeyboard(sf::Keyboard::Key key) = 0;
+	virtual void toggleDeveloperScreen() {}
+	virtual bool isDeveloperScreen() const { return false; }
 	virtual void update(sf::Time dt) = 0;
 	virtual void drawBefore();
+	virtual void drawScene(sf::RenderTarget&) {}
 	virtual void drawAfter();
 	virtual void drawOverlay(sf::RenderTarget&) {}
 	virtual bool blocksUpdatesBelow() const { return false; }

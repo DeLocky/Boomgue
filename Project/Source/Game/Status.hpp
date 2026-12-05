@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
@@ -8,7 +8,7 @@
 #include <array>
 #include <vector>
 
-class Actor;
+class ActorPlayer;
 
 class Status : public sf::Drawable, public sf::Transformable
 {
@@ -18,6 +18,8 @@ public:
 		HitPoints,
 		Strength,
 		Armor,
+		Noise,
+		Speed,
 		Level,
 		Depth,
 		TypeCount
@@ -27,7 +29,7 @@ public:
 	Status(int width, int height, const sf::Font& font, int fontSize, const sf::Vector2f& tileSize);
 
 	void setState(const std::wstring& str, const sf::Color& color);
-	void setStats(const Actor& actor);
+	void setStats(const ActorPlayer& actor, bool damageFreeTest = false);
 	void setDepth(int depth);
 	void clear();
 	void setRegenerationPending(bool pending) { regenerationPending = pending; }
@@ -38,7 +40,7 @@ public:
 	void drawDamageEdges(sf::RenderTarget& target) const;
 	void drawExperience(sf::RenderTarget& target) const;
 	void drawUpgradeHint(sf::RenderTarget& target, int points, const std::wstring& key) const;
-	void drawDescent(sf::RenderTarget& target, int depth) const;
+	void drawBiome(sf::RenderTarget& target, int depth) const;
 
 private:
 	void setValue(Type row, const std::wstring& label, const std::wstring& value);
@@ -56,6 +58,7 @@ private:
 	float hpTrail = 0.f;
 	float visibleHp = 0.f;
 	float damagePulse = 0.f;
+	float damageHold = 0.f;
 	float hitStrength = 0.f;
 	float lowHealthPhase = 0.f;
 	float healFlash = 0.f;

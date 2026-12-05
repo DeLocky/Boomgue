@@ -1,4 +1,4 @@
-﻿#include "WorldSave.hpp"
+#include "WorldSave.hpp"
 #include "Console.hpp"
 #include "../World/World.hpp"
 #include "../World/ActorPlayer.hpp"
@@ -166,10 +166,11 @@ bool WorldSave::erase(int slot)
 		return false;
 
 	std::error_code error;
-	if (!std::filesystem::remove(slotPath(slot), error) || error)
+	const bool removed = std::filesystem::remove(slotPath(slot), error);
+	if (error)
 		return false;
-
-	++saveRevision;
+	if (removed)
+		++saveRevision;
 	return true;
 }
 
@@ -203,6 +204,8 @@ void WorldSave::setActiveSlot(int slot) { active = slot; }
 
 bool WorldSave::write(int slot, const World& world)
 {
+	if (world.isCombatTest() || world.isTurnAnimating())
+		return false;
 	try
 	{
 		const auto path = slotPath(slot);
@@ -222,8 +225,15 @@ bool WorldSave::write(int slot, const World& world)
 			for (int x = -previewWidth / 2; x <= previewWidth / 2; ++x)
 			{
 				const auto cell = position + sf::Vector2i(x, y);
-				row += cell == position ? '@' : level.isInBounds(cell) && level.at(cell).explored
-					? previewGlyph(level.at(cell).type) : ' ';
+				if (cell == position)
+					row += '@';
+				else if (level.isInBounds(cell))
+				{
+					const auto& tile = level.at(cell);
+					row += tile.explored || tile.visible ? previewGlyph(tile.type) : ' ';
+				}
+				else
+					row += ' ';
 			}
 			out << std::quoted(row) << '\n';
 		}
@@ -237,12 +247,72 @@ bool WorldSave::write(int slot, const World& world)
 			<< world.levels.size() << '\n';
 		for (const auto& savedLevel : world.levels)
 			writeLevel(out, *savedLevel);
+		if (world.playerMovement.movesUsed > 0)
+		{
+			out << "movement-spent " << world.playerMovement.movesUsed << ' ' << world.playerMovement.audibleCells.size() << ' ';
+			for (const auto& cell : world.playerMovement.audibleCells)
+				writePoint(out, cell);
+			out << '\n';
+		}
 		if (world.pendingIdentification >= 0)
 			out << "identify " << world.pendingIdentification << '\n';
 		out << "upgrades " << actor.highestLevel;
 		for (int rank : actor.upgradeRanks)
 			out << ' ' << rank;
 		out << '\n';
+		out << "figures";
+		for (const auto& savedLevel : world.levels)
+			out << ' ' << savedLevel->generationGuide;
+		out << '\n';
+		out << "figure-bands";
+		for (const auto& level : world.levels)
+		{
+			out << ' ' << level->generationBands.size();
+			for (const auto& band : level->generationBands)
+				out << ' ' << band.left << ' ' << band.top << ' ' << band.width << ' ' << band.height;
+		}
+		out << '\n';
+		out << "secondary-figures";
+		for (const auto& level : world.levels)
+			out << ' ' << level->secondaryGuide;
+		out << '\n';
+		out << "figure-frames";
+		for (const auto& level : world.levels)
+		{
+			out << ' ' << level->generationFrames.size();
+			for (const auto& frame : level->generationFrames)
+				out << ' ' << frame.left << ' ' << frame.top << ' ' << frame.width << ' ' << frame.height;
+		}
+		out << '\n';
+		out << "guide-styles";
+		for (const auto& level : world.levels)
+			out << ' ' << level->guideStyle;
+		out << '\n';
+		out << "guide-turns";
+		for (const auto& level : world.levels)
+			out << ' ' << level->turnedGuide;
+		out << '\n';
+		out << "rotate-guides " << world.dungeonGenerator.rotateGuides << '\n';
+		out << "legacy-layout " << world.dungeonGenerator.legacyLayout << '\n';
+		out << "compact-corridors " << world.dungeonGenerator.compactCorridors << '\n';
+		out << "linked-corridors " << world.dungeonGenerator.linkedCorridors << '\n';
+		out << "corridor-features " << world.dungeonGenerator.corridorFeatures << '\n';
+		out << "monster-intents\n";
+		for (const auto& level : world.levels)
+			for (const auto& actor : level->actors)
+				out << actor->aiHome.x << ' ' << actor->aiHome.y << ' '
+					<< actor->aiTarget.x << ' ' << actor->aiTarget.y << ' '
+					<< actor->aiPhase << ' ' << actor->aiDelay << '\n';
+		out << "centaur-tactics\n";
+		for (const auto& level : world.levels)
+			for (const auto& actor : level->actors)
+				if (actor->getChar() == L'C')
+					out << actor->centaurArrows << ' ' << actor->centaurMoves << '\n';
+		out << "reed-snake-sleep\n";
+		for (const auto& level : world.levels)
+			for (const auto& actor : level->actors)
+				if (actor->hasFlag(Actor::IsHarmlessSnake))
+					out << actor->reedSnakeTurnsAsleep << '\n';
 		out.close();
 
 #ifdef _WIN32
@@ -287,10 +357,78 @@ void WorldSave::load(int slot, World& world)
 
 	auto& hero = *world.playerActor;
 	hero.recordLevel(hero.getLevel());
+	world.dungeonGenerator.legacyLayout = true;
+	world.dungeonGenerator.compactCorridors = false;
+	world.dungeonGenerator.linkedCorridors = false;
+	world.dungeonGenerator.corridorFeatures = false;
+	world.dungeonGenerator.rotateGuides = false;
 	std::string extension;
 	while (in >> extension)
 	{
-		if (extension == "identify")
+		if (extension == "legacy-layout")
+			world.dungeonGenerator.legacyLayout = read<bool>(in);
+		else if (extension == "compact-corridors")
+			world.dungeonGenerator.compactCorridors = read<bool>(in);
+		else if (extension == "linked-corridors")
+			world.dungeonGenerator.linkedCorridors = read<bool>(in);
+		else if (extension == "corridor-features")
+			world.dungeonGenerator.corridorFeatures = read<bool>(in);
+		else if (extension == "rotate-guides")
+			world.dungeonGenerator.rotateGuides = read<bool>(in);
+		else if (extension == "guide-turns")
+		{
+			for (auto& level : world.levels)
+				level->turnedGuide = readRange(in, 0, 2);
+		}
+		else if (extension == "monster-intents")
+		{
+			for (auto& level : world.levels)
+				for (auto& actor : level->actors)
+				{
+					actor->aiHome = readPoint(in);
+					actor->aiTarget = readPoint(in);
+					const sf::Vector2i unset(-1, -1);
+					require((actor->aiHome == unset || level->isInBounds(actor->aiHome))
+						&& (actor->aiTarget == unset || level->isInBounds(actor->aiTarget)));
+					actor->aiPhase = readRange(in, 0, actor->getChar() == L'K' ? 4 : 2);
+					actor->aiDelay = readRange(in, 0, (actor->getChar() == L'C' || actor->getChar() == L'K') ? 2 : 1);
+				}
+		}
+		else if (extension == "centaur-tactics")
+		{
+			for (auto& level : world.levels)
+				for (auto& actor : level->actors)
+					if (actor->getChar() == L'C')
+					{
+						actor->centaurArrows = readRange(in, 0, 3);
+						actor->centaurMoves = static_cast<unsigned int>(readRange(in, 0, 3));
+					}
+		}
+		else if (extension == "reed-snake-sleep" || extension == "harmless-snake-recovery")
+		{
+			const bool sleepExtension = extension == "reed-snake-sleep";
+			for (auto& level : world.levels)
+				for (auto& actor : level->actors)
+					if (actor->hasFlag(Actor::IsHarmlessSnake))
+					{
+						const int turns = readRange(in, 0, sleepExtension ? Actor::reedSnakeSleepTurns - 1 : 11);
+						if (sleepExtension)
+							actor->reedSnakeTurnsAsleep = turns;
+					}
+		}
+		else if (extension == "movement-spent")
+		{
+			world.playerMovement.movesUsed = readRange(in, 0, 1);
+			const auto& level = *world.currentLevel;
+			const int count = readRange(in, 0, level.width * level.height);
+			for (int i = 0; i < count; ++i)
+			{
+				const auto cell = readPoint(in);
+				require(level.isInBounds(cell));
+				world.playerMovement.audibleCells.push_back(cell);
+			}
+		}
+		else if (extension == "identify")
 			world.pendingIdentification = readRange(in, Inventory::IdPotion, Inventory::IdRingOrStick);
 		else if (extension == "upgrades")
 		{
@@ -298,6 +436,39 @@ void WorldSave::load(int slot, World& world)
 			for (auto& rank : hero.upgradeRanks)
 				rank = readRange(in, 0, 2);
 			require(hero.upgradePoints() >= 0);
+		}
+		else if (extension == "figures")
+		{
+			for (auto& level : world.levels)
+				level->generationGuide = readRange(in, -1, 2 * Dungeon::figureCount - 1);
+		}
+		else if (extension == "secondary-figures")
+		{
+			for (auto& level : world.levels)
+				level->secondaryGuide = readRange(in, -1, 2 * Dungeon::figureCount - 1);
+		}
+		else if (extension == "guide-styles")
+		{
+			for (auto& level : world.levels)
+				level->guideStyle = readRange(in, 0, 2);
+		}
+		else if (extension == "figure-bands" || extension == "figure-frames")
+		{
+			for (auto& level : world.levels)
+			{
+				const bool frames = extension == "figure-frames";
+				const int count = readRange(in, 0, frames ? 2 : Dungeon::figureRows);
+				auto& rectangles = frames ? level->generationFrames : level->generationBands;
+				rectangles.clear();
+				for (int i = 0; i < count; ++i)
+				{
+					const auto origin = readPoint(in);
+					const auto size = readPoint(in);
+					require(size.x > 0 && size.y > 0 && size.x <= level->width && size.y <= level->height);
+					require(level->isInBounds(origin) && level->isInBounds(origin + size - sf::Vector2i(1, 1)));
+					rectangles.emplace_back(origin, size);
+				}
+			}
 		}
 		else
 			require(false);
@@ -472,7 +643,7 @@ void WorldSave::writeLevel(std::ostream& out, const Level& level)
 		{
 			const auto& tile = level.at(x, y);
 			out << static_cast<int>(tile.type) << ' ' << tile.color.toInteger() << ' '
-				<< tile.passable << ' ' << tile.transparent << ' ' << tile.explored << '\n';
+				<< tile.passable << ' ' << tile.transparent << ' ' << (tile.explored || tile.visible) << '\n';
 		}
 
 	out << level.rooms.size() << '\n';
@@ -503,7 +674,9 @@ void WorldSave::writeLevel(std::ostream& out, const Level& level)
 std::unique_ptr<Level> WorldSave::readLevel(std::istream& in, World& world)
 {
 	const auto size = readPoint(in);
-	require(size == world.console.getSize());
+	require(size == sf::Vector2i(80, 25) || size == sf::Vector2i(120, 45) ||
+		size == sf::Vector2i(112, 42) || size == sf::Vector2i(128, 48) || size == sf::Vector2i(168, 56) || size == sf::Vector2i(184, 64)
+		|| size == world.console.getSize());
 	auto level = std::make_unique<Level>(world.rng, size.x, size.y);
 	level->upStairs = readPoint(in);
 	level->downStairs = readPoint(in);

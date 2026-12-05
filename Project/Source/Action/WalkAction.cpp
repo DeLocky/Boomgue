@@ -2,6 +2,7 @@
 #include "ItemAction.hpp"
 #include "AttackAction.hpp"
 #include "../World/World.hpp"
+#include "../World/ActorPlayer.hpp"
 #include "../World/Items/Scroll.hpp"
 #include "../Graphics/Color.hpp"
 #include "../Utility/Utility.hpp"
@@ -18,7 +19,7 @@ WalkAction::WalkAction(const Direction& dir)
 
 bool WalkAction::perform(Actor& actor)
 {
-	// TODO: ´ë°¢¼± ÀÌµ¿°ú °ø°ÝÀ» Çã¿ëÇÒÁö ¸»Áö 
+	// TODO: ï¿½ë°¢ï¿½ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 
 	if (dir.x == 0 && dir.y == 0)
 	{
@@ -134,7 +135,10 @@ bool WalkAction::perform(Actor& actor)
 	if (target)
 		return std::make_unique<AttackAction>(*target, dir)->perform(actor);
 
-	actor.move(dir);
+	if (actor.getType() == Actor::Hero)
+		getWorld().movePlayerStep(pos + dir);
+	else
+		getWorld().moveAnimated(actor, pos + dir);
 	actor.lastDir = dir;
 
 	// TODO: enter_room, door_open
@@ -172,7 +176,9 @@ RunAction::RunAction(const Direction& dir)
 
 bool RunAction::perform(Actor& actor)
 {
-	// TODO: Ã¼·ÂÀÌ ÀüºÎ È¸º¹µÉ ¶§±îÁö or 100ÅÏ ´ë±â
+	if (actor.hasFlag(Actor::NoMove) || actor.hasFlag(Actor::IsHeld))
+		return WalkAction(dir).perform(actor);
+	// TODO: Ã¼ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ or 100ï¿½ï¿½ ï¿½ï¿½ï¿½
 	if (dir.x == 0 && dir.y == 0)
 		return false;
 
@@ -209,9 +215,19 @@ bool RunAction::perform(Actor& actor)
 		}
 	}
 
-	actor.move(dir);
-	actor.lastDir = dir;
 	pos += dir;
+	if (actor.getType() == Actor::Hero && actor.getSpeed() == 2)
+	{
+		getWorld().movePlayerStep(pos);
+		actor.lastDir = dir;
+		return true;
+	}
+
+	if (actor.getType() == Actor::Hero)
+		getWorld().movePlayerStep(pos);
+	else
+		getWorld().moveAnimated(actor, pos);
+	actor.lastDir = dir;
 
 	auto item = level.itemAt(pos);
 
@@ -262,7 +278,7 @@ bool RunAction::perform(Actor& actor)
 	nextDirs.emplace_back(dir.left45());
 	nextDirs.emplace_back(dir.right45());
 
-	// TODO: itemAt, trapAt ÄÝ ÃÖ¼ÒÈ­
+	// TODO: itemAt, trapAt ï¿½ï¿½ ï¿½Ö¼ï¿½È­
 	for (const auto& next : nextDirs)
 	{
 		if (level.itemAt(pos + next))
@@ -283,7 +299,7 @@ bool RunAction::perform(Actor& actor)
 		}
 	}
 
-	// UNDONE: Åë·Î¿¡¼­ °¥¸²±æÀÌ ³ª¿Â °æ¿ì (ÀÓ½Ã)
+	// UNDONE: ï¿½ï¿½Î¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ (ï¿½Ó½ï¿½)
 	if (dir.x == 0 || dir.y == 0)
 	{
 		if (level.at(pos + dir).passable &&
@@ -325,7 +341,8 @@ bool DescendAction::perform(Actor& actor)
 
 	if (getLevel().at(actor.getPosition()).type == Tile::DownStairs)
 	{
-		getWorld().descend();
+		if (!getWorld().descend())
+			return false;
 		message(L"you descend.", Color::White);
 
 		return true;

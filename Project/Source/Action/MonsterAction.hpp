@@ -9,7 +9,11 @@ public:
 	bool perform(Actor& actor) override;
 
 private:
-	void wake(Actor& actor);
+	void wake(Actor& actor, bool visible, bool heard);
+	bool useTactics(Actor& actor);
+	bool runCentaurTactics(Actor& actor);
+	bool runBatTactics(Actor& actor);
+	void runSnakeTactics(Actor& actor);
 
 	bool move(Actor& actor);
 	bool chase(Actor& actor);

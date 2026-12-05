@@ -1,4 +1,4 @@
-﻿#include "Actor.hpp"
+#include "Actor.hpp"
 #include "ActorPlayer.hpp"
 #include "../Game/Bestiary.hpp"
 #include "../Utility/Language.hpp"
@@ -31,7 +31,7 @@ namespace
     {
 		// Name          CARRY    FLAG                             exp, lvl, amr, dmg               Color
 		{ L"aquator",        0,   Actor::IsMean,                {   20,   5,   2, "0x0/0x0"      }, Color::Green }, // Blue?
-		{ L"bat",            0,   Actor::IsFly,                 {    1,   1,   3, "1x2"          }, Color::DarkGray },
+		{ L"bat",            0,   Actor::IsFly | Actor::IsLevitating,                 {    1,   1,   3, "1x2"          }, Color::DarkGray },
 		{ L"centaur",       15,   0,                            {   17,   4,   4, "1x2/1x5/1x5"  }, Color::Brown },
 		{ L"dragon",       100,   Actor::IsMean,                { 5000,  10,  -1, "1x8/1x8/3x10" }, Color::DarkGreen },
 		{ L"emu",            0,   Actor::IsMean,                {    2,   1,   7, "1x2"          }, Color::LightGray }, // TODO: change color
@@ -125,7 +125,8 @@ std::wstring Actor::getAName() const
 		if (disguise < L'A' || disguise > L'Z')
 			result = std::wstring(translate(L"a ", L"")) + localize(monsters['X'].name);
 		else
-			result = std::wstring(translate(L"a ", L"")) + localize(monsters[disguise - L'A'].name);
+			result = std::wstring(translate(L"a ", L"")) + (hasFlag(IsHarmlessSnake) && disguise == getChar()
+				? std::wstring(harmlessSnakeName()) : localize(monsters[disguise - L'A'].name));
 	}
 
 	return result;
@@ -145,7 +146,8 @@ std::wstring Actor::getTheName() const
 		if (disguise < L'A' || disguise > L'Z')
 			result = std::wstring(translate(L"the ", L"")) + localize(monsters['X'].name);
 		else
-			result = std::wstring(translate(L"the ", L"")) + localize(monsters[disguise - L'A'].name);
+			result = std::wstring(translate(L"the ", L"")) + (hasFlag(IsHarmlessSnake) && disguise == getChar()
+				? std::wstring(harmlessSnakeName()) : localize(monsters[disguise - L'A'].name));
 	}
 
 	return result;
@@ -156,7 +158,8 @@ const sf::Color& Actor::getColor() const
 	if (type != Actor::Hero && !getWorld().isVisible(*this))
 		return sf::Color::White;
 	
-	return Entity::getColor();
+	static const sf::Color harmlessOlive(159, 182, 94);
+	return hasFlag(IsHarmlessSnake) ? harmlessOlive : Entity::getColor();
 }
 
 Actor::Type Actor::getType() const
@@ -224,6 +227,22 @@ int Actor::getStr() const
 int Actor::getMaxStr() const
 {
 	return stats.maxstr;
+}
+
+int Actor::getSpeed() const
+{
+	if (type == Actor::Hero)
+		return hasFlag(IsLevitating) ? 2 : 1;
+	if (getChar() == L'E')
+	{
+		const auto& world = getWorld();
+		const auto& level = world.getLevel();
+		const auto pos = getPosition();
+		const auto delta = world.getPlayerActor().getPosition() - pos;
+		if (level.isInRoom(pos) && level.at(pos).visible && std::max(std::abs(delta.x), std::abs(delta.y)) >= 3)
+			return 2;
+	}
+	return getChar() == L'K' || getChar() == L'G' || hasFlag(IsHasted) ? 2 : 1;
 }
 
 int Actor::getArmor() const
@@ -311,10 +330,27 @@ void Actor::lowerLevel()
 	}
 }
 
+
+bool Actor::isAsleep() const
+{
+	return type == Enemy && (hasFlag(NoCommand) || (!hasFlag(IsRunning) && !hasFlag(IsHeld)));
+}
+
+void Actor::wakeFromNoise()
+{
+	if (!isAsleep() || hasFlag(NoCommand))
+		return;
+
+	addFlag(IsRunning);
+	addFlag(SkipTurnAfterWake);
+}
+
 void Actor::takeDamage(int points)
 {
 	assert(points >= 0);
 
+	if (points > 0)
+		frightenHarmlessSnake();
 	stats.hp -= points;
 
 	if (stats.hp < 0)
@@ -338,6 +374,8 @@ void Actor::restoreHp(int points)
 void Actor::changeMaxHp(int points)
 {
 	stats.maxhp += points;
+	if (type == Hero && getWorld().isCombatTest())
+		stats.maxhp = std::max(1, stats.maxhp);
 }
 
 bool Actor::isDead() const
@@ -401,7 +439,8 @@ void Actor::killed(Actor& target)
 	
 	else if (type == Actor::Hero)
 	{
-		Bestiary::defeat(target.getChar());
+		if (!getWorld().isCombatTest())
+			Bestiary::defeat(target.getChar());
 		message(L"{0} have defeated {1}.", { *this, target });
 		playSound(SoundID::MonsterDie);
 		gainExp(target.getExp());
@@ -424,9 +463,9 @@ void Actor::killed(Actor& target)
 					if (getPosition() != (pos + dir))
 						continue;
 
-					Tile::Type tile = getWorld().getLevel().at(pos + dir).type;
+					const auto& tile = getWorld().getLevel().at(pos + dir);
 
-					if (tile == Tile::Floor && !getWorld().getLevel().itemAt(pos + dir))
+					if (tile.isGround() && !getWorld().getLevel().itemAt(pos + dir))
 						fallPos.emplace_back(pos + dir);
 				}
 
@@ -456,6 +495,8 @@ void Actor::killed(Actor& target)
 void Actor::death(const std::wstring& cause)
 {
 	// NOTE: Player only
+	if (type == Hero && getWorld().isCombatTest())
+		return;
 	stats.hp = 0;
 	message(translate(L"you died by ", L"\u041f\u0440\u0438\u0447\u0438\u043d\u0430 \u0433\u0438\u0431\u0435\u043b\u0438: ") + localize(cause) + L".", Color::Blood);
 }
@@ -619,6 +660,8 @@ void Actor::attack(Actor& target)
 // TODO: �÷��̾�� ������ IsHeld�� ���� ó���� �ٸ���
 void Actor::startRun()
 {
+	if (isAsleep() || (hasFlag(IsHarmlessSnake) && !hasFlag(IsFleeingSnake)))
+		return;
 	/* chase.c */
 	// runto: Set a monster running after the hero
 
@@ -949,9 +992,89 @@ const std::vector<int>& Actor::getMonsterOrder()
 	return dwellers;
 }
 
+const wchar_t* Actor::harmlessSnakeName()
+{
+	return translate(L"reed snake", L"тростниковая змея");
+}
+
+void Actor::makeHarmlessSnake()
+{
+	stats.damage = "0x0";
+	addFlag(IsHarmlessSnake);
+	removeFlag(IsMean);
+	removeFlag(IsRunning);
+}
+
+void Actor::frightenHarmlessSnake()
+{
+	if (!hasFlag(IsHarmlessSnake) || isAsleep())
+		return;
+	reedSnakeTurnsAsleep = 0;
+	turnsWaited = 0;
+	if (!hasFlag(IsFleeingSnake))
+		aiTarget = {-1, -1};
+	addFlag(IsFleeingSnake);
+	startRun();
+}
+
+bool Actor::evadePlayerAttack()
+{
+	if (!hasFlag(IsHarmlessSnake) || isAsleep())
+		return false;
+	frightenHarmlessSnake();
+	if (hasFlag(SnakeEscapeRolled))
+	{
+		if (randomInt(4) == 0)
+			return false;
+		message(translate(L"The reed snake dodges!", L"Тростниковая змея уклоняется!"));
+		return true;
+	}
+
+	addFlag(SnakeEscapeRolled);
+	addFlag(SnakeEscapeReady);
+	message(translate(L"The snake rolls out of the way!", L"Змея перекатывается и ускользает!"));
+	return true;
+}
+
+void Actor::updateHarmlessSnakeRecovery()
+{
+	if (!hasFlag(IsHarmlessSnake) || !hasFlag(IsFleeingSnake))
+		return;
+	if (hasFlag(IsRunning) && !hasFlag(NoCommand))
+	{
+		reedSnakeTurnsAsleep = 0;
+		return;
+	}
+	if (++reedSnakeTurnsAsleep < reedSnakeSleepTurns)
+		return;
+
+	reedSnakeTurnsAsleep = 0;
+
+	removeFlag(IsFleeingSnake);
+	removeFlag(SnakeEscapeReady);
+	removeFlag(IsRunning);
+	aiPhase = aiDelay = turnsWaited = 0;
+	aiHome = aiTarget = {-1, -1};
+	restoreHp(getMaxHp());
+}
+
 std::wstring Actor::getMonsterName(wchar_t glyph)
 {
 	return localize(monsters[glyph - L'A'].name);
+}
+
+Actor::Stats Actor::getMonsterStats(wchar_t glyph, int depth)
+{
+	auto stats = monsters[glyph - L'A'].stats;
+	const int levelAdd = std::max(0, depth - AmuletLevel);
+	stats.level += levelAdd;
+	stats.armor -= levelAdd;
+	return stats;
+}
+
+int Actor::DamageRoll::roll() const
+{
+	return rollDice(dice, sides) + bonus;
 }
 
 Actor::Ptr Actor::createMonster(Rng& rng, int depth, bool wander)
@@ -1000,22 +1123,19 @@ Actor::Ptr Actor::createMonster(int depth, bool wander)
 
 Actor::Ptr Actor::createMonster(int type, int depth)
 {
-	const Monster* mp = &monsters[type - L'A'];
-	int levelAdd = depth - AmuletLevel;
-
-	if (levelAdd < 0)
-		levelAdd = 0;
-
+	const auto& definition = monsters[type - L'A'];
+	const int levelAdd = std::max(0, depth - AmuletLevel);
 	auto monster = std::make_unique<Actor>(type);
 
 	monster->type = Actor::Enemy;
-	monster->setColor(mp->color);
+	monster->setColor(definition.color);
 
-	monster->stats.level = mp->stats.level + levelAdd;
-	monster->stats.maxhp = monster->stats.hp = rollDice(monster->stats.level, 8);
-	monster->stats.armor = mp->stats.armor - levelAdd;
-	monster->stats.damage = mp->stats.damage;
-	monster->stats.str = mp->stats.str;
+	const auto stats = getMonsterStats(static_cast<wchar_t>(type), depth);
+	monster->stats.level = stats.level;
+	monster->stats.maxhp = monster->stats.hp = rollDice(stats.level, 8);
+	monster->stats.armor = stats.armor;
+	monster->stats.damage = stats.damage;
+	monster->stats.str = stats.str;
 
 	/* monsters.c */
 	// exp_add: Experience to add for this monster's level/hit points
@@ -1031,8 +1151,8 @@ Actor::Ptr Actor::createMonster(int type, int depth)
 	else if (monster->stats.level > 6)
 		expAdd *= 4;
 
-	monster->stats.exp = mp->stats.exp + levelAdd * 10 + expAdd;
-	monster->flags = mp->flags;
+	monster->stats.exp = definition.stats.exp + levelAdd * 10 + expAdd;
+	monster->flags = definition.flags;
 
 	if (depth > 29)
 		monster->addFlag(Actor::IsHasted);

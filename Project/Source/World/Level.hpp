@@ -16,6 +16,8 @@ class Level : public Map, public GameObject
 	friend class WorldSave;
 public:
 	using Ptr = std::unique_ptr<Level>;
+	sf::IntRect roomArea() const;
+	static int biomeIndex(int depth);
 
 public:
 	explicit Level(Rng& rng, int width, int height);
@@ -79,6 +81,12 @@ private:
 		sf::Vector2i direction;
 	};
 	std::vector<SecretRoom> secretRooms;
+	int generationGuide = -1;
+	int secondaryGuide = -1;
+	std::vector<sf::IntRect> generationBands;
+	std::vector<sf::IntRect> generationFrames;
+	int guideStyle = 0;
+	int turnedGuide = 0; // 0 for no turn, 1 or 2 for the guide turned clockwise.
 	bool placeSecretRoom(sf::Vector2i entrance, sf::Vector2i direction);
 
 	std::vector<sf::Vector2i> litCorridor;

@@ -60,6 +60,11 @@ namespace
 	std::vector<std::wstring> names;
 }
 
+std::wstring Scroll::knownName(int which)
+{
+	return std::wstring(translate(L"Scroll of ", L"Ð¡Ð²Ð¸Ñ‚Ð¾Ðº: ")) + localize(scrolls[which].name);
+}
+
 std::wstring Scroll::getAName() const
 {
 	if (isRussian())
@@ -116,7 +121,7 @@ bool Scroll::use(Actor& actor)
 				if (!level.isInBounds(pos))
 					continue;
 
-				// TODO: actorAtÀ» ¿©·¯¹ø È£ÃâÇÏÁö ¸»°í foreachActors »ç¿ë
+				// TODO: actorAtï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ foreachActors ï¿½ï¿½ï¿½
 				Actor* monster = level.actorAt(pos);
 
 				if (monster && monster->hasFlag(Actor::IsRunning))
@@ -204,7 +209,7 @@ bool Scroll::use(Actor& actor)
 
 	case Scroll::Teleport:
 	{
-		// TODO: ·£´ý À§Ä¡ÀÌ ¾Æ´Ñ ·£´ý ·ëÀÇ ·£´ý À§Ä¡·Î º¯°æ
+		// TODO: ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½Æ´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		sf::Vector2i oldPos = actor.getPosition();
 		
 		teleport(actor);
@@ -290,7 +295,7 @@ bool Scroll::use(Actor& actor)
 		break;
 
 	case Scroll::Aggravate:
-		// TODO: ¸ó½ºÅÍ°¡ ¾ø´Â °æ¿ì?
+		// TODO: ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½?
 		getWorld().aggravate();
 		message(L"you hear a high pitched humming noise.", Color::White);
 		break;

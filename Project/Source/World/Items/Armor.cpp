@@ -36,6 +36,11 @@ namespace
 
 std::wstring Armor::getName() const
 {
+	return knownName(which);
+}
+
+std::wstring Armor::knownName(int which)
+{
 	return localize(armors[which].name);
 }
 

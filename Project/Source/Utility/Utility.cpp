@@ -9,6 +9,24 @@ namespace
 	std::mt19937 mt(rd());
 }
 
+ScopedRandomState::ScopedRandomState() : saved(mt) {}
+ScopedRandomState::ScopedRandomState(std::mt19937& stream) : saved(mt), stream(&stream)
+{
+	mt = stream;
+}
+
+ScopedRandomState::~ScopedRandomState()
+{
+	if (stream)
+		*stream = mt;
+	mt = saved;
+}
+
+std::mt19937 ScopedRandomState::snapshot()
+{
+	return mt;
+}
+
 int randomInt(int exclusiveMax)
 {
 	return std::uniform_int_distribution<>(0, exclusiveMax - 1)(mt);

@@ -62,8 +62,29 @@ AttackAction::AttackAction(Actor& target, const Direction& dir, Item* weapon)
 {
 }
 
+void AttackAction::performComboStrike(Actor& actor, int strike, sf::Time animation, bool idleDefender)
+{
+	comboStrike = strike;
+	comboAnimation = animation;
+	comboIdleDefender = idleDefender;
+	perform(actor);
+}
+
 bool AttackAction::perform(Actor& actor)
 {
+	if (actor.getChar() == L'E' && target.getType() == Actor::Hero && dir.x != 0 && dir.y != 0)
+		return false;
+
+	auto& world = getWorld();
+	if (actor.getType() == Actor::Enemy && target.getType() == Actor::Hero && world.shouldDelayEnemyAttack(&actor))
+	{
+		world.delayEnemyAttack([&actor, &defender = target, direction = dir, item = weapon]
+		{
+			AttackAction(defender, direction, item).perform(actor);
+		});
+		return true;
+	}
+
 	/* fight.c */
 	// fight: The player attacks the monster
 	// attack: The monster attacks the player
@@ -123,6 +144,9 @@ bool AttackAction::perform(Actor& actor)
 	}
 	//
 
+	if (!thrown)
+		getWorld().animateAttack(actor, target.getPosition(), comboAnimation);
+
 	// roll_em: Roll several attacks
 	std::string damageStr = actor.getDamage();
 	int hitPlus = 0;
@@ -168,7 +192,7 @@ bool AttackAction::perform(Actor& actor)
 	// TODO: Hit penalty for invisible target
 
 	// TODO: [Bug] The player never has 'isRunning' flag
-	if (!target.hasFlag(Actor::IsRunning)) // asleep or held
+	if (comboStrike >= 0 ? comboIdleDefender : !target.hasFlag(Actor::IsRunning))
 	{
 		hitPlus += 4;
 #ifdef _DEBUG
@@ -180,9 +204,13 @@ bool AttackAction::perform(Actor& actor)
 	std::string str;
 
 	bool didHit = false;
+	const bool attacksReedSnake = actor.getType() == Actor::Hero && target.hasFlag(Actor::IsHarmlessSnake);
+	const bool evaded = attacksReedSnake && target.evadePlayerAttack();
 
-	while (std::getline(iss, str, '/'))
+	for (int strike = 0; !evaded && std::getline(iss, str, '/'); ++strike)
 	{
+		if (comboStrike >= 0 && strike != comboStrike)
+			continue;
 		std::istringstream iss2(str);
 
 		int ndice;
@@ -195,11 +223,16 @@ bool AttackAction::perform(Actor& actor)
 		std::wcout << actor.getTheName();
 #endif
 
-		if (swing(actor.getLevel(), target.getArmor(), hitPlus + hitBonus[actor.getStr()]))
+		if (attacksReedSnake || swing(actor.getLevel(), target.getArmor(), hitPlus + hitBonus[actor.getStr()]))
 		{
 			int proll = rollDice(ndice, nsides);
 			int damage = proll + damagePlus + damageBonus[actor.getStr()];
 
+			if (actor.getType() == Actor::Hero)
+			{
+				damage = getWorld().testPlayerDamage(damage);
+				getWorld().recordTestDamage(std::clamp(damage, 0, target.getHp()), true);
+			}
 			target.takeDamage(std::max(0, damage));
 			
 			didHit = true;
@@ -213,8 +246,10 @@ bool AttackAction::perform(Actor& actor)
 	if (actor.getType() != Actor::Hero)
 		i += 4;
 
+	hit = didHit;
 	if (didHit)
 	{
+		getWorld().noteHit(actor, target);
 		if (thrown)
 		{
 			// thunk: A missile hits a monster
@@ -274,7 +309,9 @@ bool AttackAction::perform(Actor& actor)
 
 	else
 	{
-		if (thrown)
+		if (evaded)
+			playSound(SoundID::RogueMiss);
+		else if (thrown)
 		{
 			// bounce: A missile misses a monster
 			if (weapon->getType() == ItemType::Weapon)
@@ -306,6 +343,44 @@ bool AttackAction::perform(Actor& actor)
 					playSound(SoundID::RogueMiss);
 				else
 					playSound(SoundID::MonsterMiss);
+			}
+		}
+
+		if (!thrown && actor.getType() == Actor::Hero && (target.getChar() == L'R' || target.getChar() == L'S')
+			&& !target.isDead() && !target.hasFlag(Actor::IsHeld) && !target.hasFlag(Actor::IsCancelled)
+			&& !target.hasFlag(Actor::IsHarmlessSnake))
+		{
+			const auto hero = actor.getPosition();
+			const auto side = target.getPosition() - hero;
+			auto& level = getLevel();
+			const auto inCorridor = [&](sf::Vector2i pos)
+			{
+				const auto terrain = level.at(pos).type;
+				return terrain == Tile::Corridor || terrain == Tile::Door;
+			};
+			if (std::abs(side.x) + std::abs(side.y) == 1 && !inCorridor(target.getPosition()))
+			{
+				const Direction axis(side.x, side.y);
+				std::vector<sf::Vector2i> escapeTiles;
+				for (const auto& direction : {axis.left90(), axis.right90()})
+				{
+					const auto next = hero + direction;
+					const auto nearOtherEnemy = [&](const auto& step)
+					{
+						const auto* enemy = level.actorAt(next + step);
+						return enemy && !enemy->isDead() && enemy->getType() == Actor::Enemy
+							&& enemy->getChar() != L'R' && enemy->getChar() != L'S';
+					};
+					if (level.isInBounds(next) && level.at(next).passable && !inCorridor(next) && !level.actorAt(next)
+						&& std::none_of(Direction::All.begin(), Direction::All.end(), nearOtherEnemy))
+						escapeTiles.push_back(next);
+				}
+				if (!escapeTiles.empty())
+				{
+					const auto choice = escapeTiles.size() == 1 ? 0 : randomInt(2);
+					getWorld().moveAnimated(target, escapeTiles[choice]);
+					message(translate(L"{0} darts to your side.", L"{0} скользит в сторону."), {target});
+				}
 			}
 		}
 

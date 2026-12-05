@@ -3,7 +3,6 @@
 #include "../Utility/Language.hpp"
 #include "../States/Title.hpp"
 #include "../Utility/WindowsHelper.hpp"
-#include "../Graphics/Tiles.hpp"
 
 #include <SFML/Window/Event.hpp>
 
@@ -26,14 +25,12 @@ Game::Game()
 	: bloomEffect(resources)
 {
 	loadLanguage();
-	loadTilesSetting();
 	loadResources();
 	brickSound.setBuffer(resources.getSound(SoundID::Tick));
 	brickSound.setVolume(22.f);
 	brickSound.setPitch(1.65f);
 
 	console = std::make_unique<Console>(mapSize.x, mapSize.y, resources.getFont(FontID::Console), 20);
-	console->setTileset(resources.getTexture(TextureID::Tiles));
 	sf::Vector2i size = console->getSize();
 	sf::Vector2f tileSize = console->getTileSize();
 
@@ -189,11 +186,13 @@ void Game::render()
 
 	window.clear();
 
+	console->clear();
 	stack.drawBefore();
 
 	if (postEffect && PostEffect::isSupported())
 	{
 		renderTexture.clear();
+		stack.drawScene(renderTexture);
 		renderTexture.draw(*console);
 		renderTexture.display();
 		bloomEffect.apply(renderTexture, window);
@@ -201,11 +200,12 @@ void Game::render()
 
 	stack.drawAfter();
 
+	stack.drawScene(window);
 	window.draw(*console);
-	window.draw(*status);
-	window.draw(*log);
-	status->drawDamageEdges(window);
-	status->drawExperience(window);
+	window.draw(getStatus());
+	window.draw(getLog());
+	getStatus().drawDamageEdges(window);
+	getStatus().drawExperience(window);
 	stack.drawOverlay(window);
 
 	window.display();
@@ -215,8 +215,6 @@ void Game::loadResources()
 {
 	resources.loadFont(FontID::Console, "Fonts/VT220-mod.ttf");
 	resources.loadFont(FontID::UI, "Fonts/VT220-mod.ttf");
-
-	resources.loadTexture(TextureID::Tiles, "Images/tiles.png");
 
 	// Sound effects from Donnie Russell's Tile Rogue
 	resources.loadSound(SoundID::Armor, "Sound/armor.wav");
@@ -228,6 +226,7 @@ void Game::loadResources()
 	resources.loadSound(SoundID::BombLarge, "Sound/bomb-large.wav");
 	resources.loadSound(SoundID::Confusion, "Sound/confusion.wav");
 	resources.loadSound(SoundID::Eat, "Sound/eat.wav");
+	resources.loadSound(SoundID::Hunger, "Sound/hunger.wav");
 	resources.loadSound(SoundID::Experience, "Sound/experience.wav");
 	resources.loadSound(SoundID::Fire, "Sound/fire.wav");
 	resources.loadSound(SoundID::Found, "Sound/found.wav");

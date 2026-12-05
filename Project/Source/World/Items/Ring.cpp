@@ -67,6 +67,11 @@ namespace
 	};
 }
 
+std::wstring Ring::knownName(int which)
+{
+	return std::wstring(translate(L"Ring of ", L"Кольцо: ")) + localize(rings[which].name);
+}
+
 std::wstring Ring::getName() const
 {
 	std::wstring name;

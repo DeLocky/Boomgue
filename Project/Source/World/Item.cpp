@@ -42,8 +42,13 @@ namespace
 
 int Item::Group = smallBombGroup + 1;
 
+wchar_t Item::glyph(ItemType type)
+{
+	return things[static_cast<int>(type)].worth;
+}
+
 Item::Item(ItemType type)
-	: Entity(things[static_cast<int>(type)].worth) // glyph
+	: Entity(glyph(type))
 	, type(type)
 {
 	setColor(isSmallBomb() ? sf::Color(255, 171, 53) : Color::Yellow);
@@ -56,7 +61,14 @@ std::wstring Item::getAName() const
 	switch (type)
 	{
 	case ItemType::Food:
-		if (which == 1)
+		if (which == kestrelEgg)
+		{
+			if (count > 1)
+				oss << count << translate(L" kestrel eggs", L" яйца пустельги");
+			else
+				oss << translate(L"a kestrel egg", L"яйцо пустельги");
+		}
+		else if (which == 1)
 		{
 			if (isRussian())
 				oss << (count > 1 ? std::to_wstring(count) + L" x " : L"") << localize(fruit);
@@ -233,7 +245,9 @@ void Item::eat(Actor& actor)
 	// HACK: Avoid dynamic_cast
 	dynamic_cast<ActorPlayer&>(actor).eatFood();
 
-	if (which == 1)
+	if (which == kestrelEgg)
+		message(translate(L"You eat the kestrel egg.", L"Вы съедаете яйцо пустельги."), Color::White);
+	else if (which == 1)
 		message(isRussian() ? std::wstring(L"\u041a\u0430\u043a\u043e\u0439 \u0432\u043a\u0443\u0441\u043d\u044b\u0439 \u0441\u043b\u0438\u0437\u0435\u0432\u0438\u043a!") : L"my, that was a yummy " + fruit + L".", Color::White);
 
 	else
@@ -326,7 +340,7 @@ bool Item::dropCheck(Actor& actor, bool unequip) const
 
 void Item::repaint()
 {
-	setChar(things[static_cast<int>(type)].worth);
+	setChar(glyph(type));
 	setColor(isSmallBomb() ? sf::Color(255, 171, 53) : Color::Yellow);
 }
 

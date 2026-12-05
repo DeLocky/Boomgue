@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <SFML/Graphics/Color.hpp>
 
@@ -15,6 +15,8 @@ struct Tile
 		DownStairs	= 0x00bb, // L'>',
 		// Trap		= L'^',
 	};
+
+	bool isGround() const { return type == Floor || type == Corridor; }
 
 	Type type = Unused;
 	sf::Color color = sf::Color::White;

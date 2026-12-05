@@ -21,24 +21,6 @@ sf::Font& ResourceManager::getFont(FontID id)
 	return *found->second;
 }
 
-void ResourceManager::loadTexture(TextureID id, const std::string& filename)
-{
-	auto texture = std::make_unique<sf::Texture>();
-
-	if (!texture->loadFromFile(filename))
-		throw std::runtime_error("ResourceManager::loadTexture - Failed to load " + filename);
-
-	textures[id] = std::move(texture);
-}
-
-sf::Texture& ResourceManager::getTexture(TextureID id)
-{
-	auto found = textures.find(id);
-	assert(found != textures.end());
-
-	return *found->second;
-}
-
 void ResourceManager::loadShader(ShaderID id, const std::string& vertexShader, const std::string& fragmentShader)
 {
 	auto shader = std::make_unique<sf::Shader>();

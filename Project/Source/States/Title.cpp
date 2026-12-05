@@ -9,7 +9,6 @@
 #include "../World/World.hpp"
 #include "../Graphics/BloomEffect.hpp"
 #include "../Utility/Language.hpp"
-#include "../Graphics/Tiles.hpp"
 
 
 namespace
@@ -94,9 +93,8 @@ Title::Menu Title::getMenu() const
 	case Screen::Settings:
 		return { translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
 			{ translate(L"Language: English", L"\u042f\u0437\u044b\u043a: \u0420\u0443\u0441\u0441\u043a\u0438\u0439"),
-			  tilesEnabled ? translate(L"Textures: on", L"\u0422\u0435\u043a\u0441\u0442\u0443\u0440\u044b: \u0432\u043a\u043b") : translate(L"Textures: off", L"\u0422\u0435\u043a\u0441\u0442\u0443\u0440\u044b: \u0432\u044b\u043a\u043b"),
 			  translate(L"Controls", L"\u0423\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435"),
-			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 4 };
+			  translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 3 };
 	case Screen::Pause:
 		return { translate(L"Paused", L"\u041f\u0430\u0443\u0437\u0430"), {
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"),
@@ -105,7 +103,7 @@ Title::Menu Title::getMenu() const
 			translate(L"Back", L"\u041d\u0430\u0437\u0430\u0434") }, 4 };
 	case Screen::GameOver:
 		return { translate(L"You died", L"\u0412\u044b \u043f\u043e\u0433\u0438\u0431\u043b\u0438"),
-			{ translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"), translate(L"Return to menu", L"\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 \u043c\u0435\u043d\u044e") }, 2 };
+			{ translate(L"New game", L"\u041d\u043e\u0432\u0430\u044f \u0438\u0433\u0440\u0430"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 2 };
 	default:
 		return { L"", { translate(L"Play", L"\u0418\u0433\u0440\u0430\u0442\u044c"),
 			translate(L"Settings", L"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438"), translate(L"Exit", L"\u0412\u044b\u0445\u043e\u0434") }, 3 };
@@ -134,7 +132,7 @@ void Title::handleKeyboard(sf::Keyboard::Key key)
 	case sf::Keyboard::Escape:
 		if (screen != Screen::Main)
 		{
-			selected = screen == Screen::GameOver ? 1 : 3; // "Back" item
+			selected = screen == Screen::Settings ? 2 : (screen == Screen::Pause ? 3 : 1);
 			activateSelection();
 		}
 		break;
@@ -156,12 +154,9 @@ void Title::activateSelection()
 				getWorld().updateStatus();
 			break;
 		case 1:
-			toggleTiles();
-			break;
-		case 2:
 			stack->pushState(std::make_unique<Help>());
 			break;
-		case 3:
+		case 2:
 			screen = settingsReturn;
 			selected = screen == Screen::Main ? 1 : 0;
 			break;
@@ -200,7 +195,7 @@ void Title::activateSelection()
 
 	if (stack->saveProgress())
 	{
-		const bool chooseWorld = screen == Screen::GameOver && selected == 0;
+		const bool chooseWorld = screen == Screen::Pause || (screen == Screen::GameOver && selected == 0);
 		stack->clearStates();
 		stack->pushState(std::make_unique<Title>());
 		if (chooseWorld)

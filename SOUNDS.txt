@@ -1,0 +1,44 @@
+﻿ЗВУКИ BOOMGUE
+
+Исходники WAV: Project/Sound
+Привязки в игре: Project/Source/Game/Game.cpp, функция Game::loadResources
+При добавлении или замене звука обновляй этот список: имя файла, SoundID и событие.
+
+Файл | SoundID | Когда звучит
+
+МЕНЮ И ИНТЕРФЕЙС
+menu-move.wav | MenuMove | Перемещение по пунктам меню и узлам дерева навыков
+menu-select.wav | MenuSelect | Подтверждение выбора и открытие игровых меню
+stats-open.wav | StatsOpen | Открытие окна действий и характеристик предмета
+bell.wav | Bell | Навигация и действия в инвентаре
+tick.wav | Tick | Пропуск хода, когда герой не может действовать. Тот же файл звучит тише и выше на каждый кирпичик опыта
+
+ГЕРОЙ И ПОДЗЕМЕЛЬЕ
+eat.wav | Eat | Еда и питьё зелий
+hunger.wav | Hunger | Короткое урчание при переходе в состояние голода
+experience.wav | Experience | Повышение уровня
+hero-death.wav | HeroDeath | Гибель героя
+stairs.wav | Stairs | Переход по лестнице на уже открытый этаж
+new-depth.wav | NewDepth | Первый спуск на новый этаж
+teleport.wav | Teleport | Телепортация
+trap.wav | Trap | Срабатывание ловушки
+gold.wav | Gold | Подбор золота или кража золота лепреконом
+
+БОЙ И МАГИЯ
+roguehit.wav | RogueHit | Герой попадает по цели
+roguemiss.wav | RogueMiss | Герой промахивается
+monsterhit.wav | MonsterHit | Монстр попадает по цели
+monstermiss.wav | MonsterMiss | Монстр промахивается
+monsterdie.wav | MonsterDie | Герой побеждает монстра
+bomb-small.wav | BombSmall | Взрыв малой бомбы
+bomb-large.wav | BombLarge | Взрыв обычной бомбы
+confusion.wav | Confusion | Взгляд медузы вызывает замешательство
+fire.wav | Fire | Применение огненной палочки
+ice.wav | Ice | Холодная палочка или удар ледяного чудовища
+zap.wav | Zap | Применение палочек
+
+ФАЙЛЫ БЕЗ ИГРОВОГО ВЫЗОВА
+armor.wav | Armor | Загружается, вызова в игровом коде нет
+found.wav | Found | Загружается, вызова в игровом коде нет
+win.wav | Win | Загружается, вызова в игровом коде нет
+roguedie.wav | — | Старый звук гибели героя. Файл лежит в папке звуков, игра загружает hero-death.wav

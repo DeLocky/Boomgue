@@ -27,6 +27,7 @@ enum class ItemType
 class Item : public Entity
 {
 	friend class WorldSave;
+	friend class World;
 public:
 	using Ptr = std::unique_ptr<Item>;
 
@@ -106,9 +107,11 @@ public:
 
 	virtual Item::Ptr detachOne();
 
+	static wchar_t glyph(ItemType type);
 	static Item::Ptr createItem(ItemType type, int which);
 	static Item::Ptr createItem(Rng& rng, int& noFood);
 	static Item::Ptr createGold(int value);
+	static constexpr int kestrelEgg = 2;
 
 	static std::wstring getFruit();
 	static wchar_t getRandomChar();

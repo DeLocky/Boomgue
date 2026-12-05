@@ -1,10 +1,8 @@
-#pragma once
+﻿#pragma once
 
 #include "Tile.hpp"
 
 #include <SFML/Graphics/Rect.hpp>
-
-#include <vector>
 
 class Level;
 class Rng;
@@ -22,16 +20,7 @@ public:
 
 protected:
 	void fill(Tile::Type tileType);
-
-	void relaxation(std::vector<Point>& points);
-	void connectPoints(std::vector<Point>& points);
-
-	bool canCarve(const Room& room) const;
 	void carveRoom(const Room& room, Tile::Type floor);
-	void carveCorridor(const Point& from, const Point& to);
-
-	void growMaze(int x, int y, int windingProb, Tile::Type floor);
-
 	void removeWalls();
 
 private:

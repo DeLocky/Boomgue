@@ -1,4 +1,4 @@
-#include "ItemAction.hpp"
+ï»¿#include "ItemAction.hpp"
 #include "../World/World.hpp"
 #include "../World/Items/Scroll.hpp"
 #include "../Graphics/Color.hpp"
@@ -92,7 +92,7 @@ DropAction::DropAction(Item& item)
 
 bool DropAction::perform(Actor& actor)
 {
-	if (getLevel().at(actor.getPosition()).type != Tile::Floor)
+	if (!getLevel().at(actor.getPosition()).isGround())
 	{
 		message(L"there is something there already.", Color::White);
 		return false;
@@ -125,8 +125,8 @@ bool ThrowAction::perform(Actor& actor)
 	/* weapons.c */
 	// missile: Fire a missile in a given direction
 
-	// TODO: i·Î ÀÎº¥Åä¸®¸¦ ¿­¾î t·Î ´øÁö´Â °æ¿ì ¸ðµç ¾ÆÀÌÅÛÀ» ´øÁú ¼ö ÀÖ°Ô µÇ´Â ¹®Á¦
-	//       (ÇöÀç ÇÁ·Î±×·¥¿¡¼­´Â ¹«±â¸¸ Çã¿ë)
+	// TODO: iï¿½ï¿½ ï¿½Îºï¿½ï¿½ä¸®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ tï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ö°ï¿½ ï¿½Ç´ï¿½ ï¿½ï¿½ï¿½ï¿½
+	//       (ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î±×·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½â¸¸ ï¿½ï¿½ï¿½)
 
 	if (!item.dropCheck(actor, false))
 		return false;

@@ -53,6 +53,11 @@ namespace
 
 std::wstring Weapon::getName() const
 {
+	return knownName(which);
+}
+
+std::wstring Weapon::knownName(int which)
+{
 	return localize(weapons[which].name);
 }
 

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "State.hpp"
 
@@ -19,6 +19,7 @@ public:
 	void update(sf::Time dt);
 
 	void drawBefore();
+	void drawScene(sf::RenderTarget& target);
 	void drawAfter();
 	void drawOverlay(sf::RenderTarget& target);
 

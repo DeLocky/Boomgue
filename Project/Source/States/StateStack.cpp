@@ -1,4 +1,6 @@
 #include "StateStack.hpp"
+#include "Play.hpp"
+#include <algorithm>
 
 void StateStack::handleEvent(const sf::Event& event)
 {
@@ -6,7 +8,30 @@ void StateStack::handleEvent(const sf::Event& event)
 		// (*it)->handleEvent(event);
 
 	if (event.type == sf::Event::KeyPressed && !stack.empty())
-		stack.back()->handleKeyboard(event.key.code);
+	{
+		if (event.key.code == sf::Keyboard::T && event.key.control && event.key.shift)
+		{
+			const auto developer = std::find_if(stack.rbegin(), stack.rend(), [](const auto& state)
+				{ return state->isDeveloperScreen(); });
+			if (developer != stack.rend())
+			{
+				for (auto it = stack.rbegin(); it != developer; ++it)
+					popState();
+				(*developer)->toggleDeveloperScreen();
+			}
+			else
+			{
+				const auto play = std::find_if(stack.rbegin(), stack.rend(), [](const auto& state)
+					{ return dynamic_cast<Play*>(state.get()) != nullptr; });
+				if (play == stack.rend())
+					Play::openDeveloperScreen(false, false);
+				else
+					static_cast<Play*>(play->get())->toggleDeveloperScreen();
+			}
+		}
+		else
+			stack.back()->handleKeyboard(event.key.code);
+	}
 
 	applyPendingChanges();
 }
@@ -27,6 +52,12 @@ void StateStack::drawBefore()
 {
 	for (auto& state : stack)
 		state->drawBefore();
+}
+
+void StateStack::drawScene(sf::RenderTarget& target)
+{
+	for (auto& state : stack)
+		state->drawScene(target);
 }
 
 void StateStack::drawOverlay(sf::RenderTarget& target)

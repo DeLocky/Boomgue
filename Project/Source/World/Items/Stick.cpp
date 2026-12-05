@@ -98,6 +98,11 @@ namespace
 	std::vector<std::wstring> names;
 }
 
+std::wstring Stick::knownName(int which)
+{
+	return std::wstring(translate(L"Wand or staff of ", L"Палочка: ")) + localize(sticks[which].name);
+}
+
 std::wstring Stick::getAName() const
 {
 	std::wostringstream oss;
@@ -236,13 +241,13 @@ bool Stick::use(Actor& actor)
 
 				case Stick::TeleportAway:
 					teleport(*monster);
-					monster->addFlag(Actor::IsRunning);
+					monster->startRun();
 					playSound(SoundID::Teleport);
 					break;
 
 				case Stick::TeleportTo:
 					monster->setPosition(pos + dir);
-					monster->addFlag(Actor::IsRunning);
+					monster->startRun();
 					break;
 
 				case Stick::Cancel:
@@ -407,7 +412,9 @@ bool Stick::use(Actor& actor)
 
 					for (const auto& monster : monsters)
 					{
-						monster->takeDamage(damage);
+						if (monster->evadePlayerAttack())
+							continue;
+						monster->takeDamage(getWorld().testPlayerDamage(damage));
 
 						if (monster->isDead())
 							actor.killed(*monster);

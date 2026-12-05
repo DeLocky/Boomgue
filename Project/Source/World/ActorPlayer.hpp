@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Actor.hpp"
 
@@ -36,6 +36,7 @@ public:
 	bool buyUpgrade(Upgrade upgrade);
 	void resetUpgrades();
 	int getArmor() const override;
+	int getNoise() const;
 
 	// daemons
 	void digest();

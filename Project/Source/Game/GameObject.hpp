@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 // TODO: Rework
 
@@ -16,6 +16,7 @@ class GameObject
 {
 public:
 	static void setWorld(World& world);
+	static void clearWorld();
 	static void setStatus(Status& status);
 	static void setLog(MessageLog& messageLog);
 	static void setResources(ResourceManager& resources);
@@ -30,7 +31,7 @@ protected:
 
 	// NOTE: Functions forward to World
 	void ascend();
-	void descend();
+	bool descend();
 	void teleport(Actor& actor);
 	//
 
